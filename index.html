@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Good Morning, Pratima</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Great+Vibes&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Great+Vibes&family=Dancing+Script:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -46,12 +46,21 @@
 </div>
 
 <div id="final">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="deckle" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="4" seed="8"/><feDisplacementMap in="SourceGraphic" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </svg>
   <div class="card">
-    <h3>Dear Pratima,</h3>
-    <p>I hope this morning brings you a quiet smile,<br>a light heart, and every good thing you wish for.</p>
-    <p class="sign">Have a beautiful day &#10084;</p>
-    <button id="replay">Watch again</button>
+    <div class="paper"></div>
+    <div class="spray top"></div>
+    <div class="spray bottom"></div>
+    <div class="words">
+      <h3>Dear Pratima,</h3>
+      <p>I hope this morning brings you a quiet smile,<br>a light heart, and every good thing<br>you wish for.</p>
+      <p class="sign">Have a beautiful day <span>&#10084;&#65038;</span></p>
+    </div>
+    <div class="seal"><span>P</span></div>
   </div>
+  <button id="replay"><span>&#8635;</span> Watch again</button>
 </div>
 
 <script src="script.js"></script>

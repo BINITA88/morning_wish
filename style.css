@@ -6,7 +6,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #070b1c; f
   -webkit-mask-image: radial-gradient(closest-side, #000 68%, transparent 100%); mask-image: radial-gradient(closest-side, #000 68%, transparent 100%); }
 #roseVideo.show { opacity: 1; }
 
-#final { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; transition: opacity 1.4s, visibility 1.4s; }
+#final { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(4vh, 34px); padding: 20px; text-align: center; transition: opacity 1.4s, visibility 1.4s; }
 .hidden { opacity: 0 !important; visibility: hidden !important; pointer-events: none; }
 
 button { font: italic 500 21px 'Cormorant Garamond', Georgia, serif; color: #4a1c14; cursor: pointer; border: 1px solid rgba(255,255,255,.7); border-radius: 50px; padding: 14px 38px; background: linear-gradient(135deg, #fff3dc, #ffc98f 55%, #f59a8a); box-shadow: 0 8px 30px rgba(255,150,100,.45); transition: transform .35s, box-shadow .35s; }
@@ -49,11 +49,44 @@ button:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 14px 42px 
 @keyframes point { 0%,100% { transform: translateX(-14px) rotate(-6deg); } 50% { transform: translateX(6px) rotate(10deg); } }
 @keyframes glow { 0%,100% { box-shadow: 0 0 18px rgba(255,190,100,.45); } 50% { box-shadow: 0 0 46px rgba(255,205,110,.95); } }
 
-#final { background: rgba(30,10,25,.55); backdrop-filter: blur(6px); z-index: 4; }
-.card { max-width: 520px; width: 100%; padding: 42px 28px; border-radius: 10px; color: #4b2a22; background: linear-gradient(160deg, #fffaf0, #f6e6cf); box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 0 60px rgba(160,110,60,.18); }
-.card h3 { font: 400 44px 'Great Vibes', cursive; margin-bottom: 14px; }
-.card p { font-size: 20px; line-height: 1.6; }
-.card .sign { font-style: italic; margin: 16px 0 24px; color: #a3323c; }
+#final { background: radial-gradient(ellipse at 50% 45%, rgba(70,22,30,.72), rgba(8,3,8,.92) 75%); backdrop-filter: blur(9px); z-index: 4; }
+
+/* a handmade-paper letter */
+.card { position: relative; width: min(90vw, 520px, 66vh); aspect-ratio: 4 / 5; container-type: inline-size; display: flex; align-items: center; justify-content: center; color: #4a2c22; transform: rotate(-1.4deg); transition: transform 1.6s cubic-bezier(.2,.75,.2,1), opacity 1.2s; }
+#final.hidden .card { transform: translateY(70px) rotate(5deg) scale(.9); opacity: 0; }
+.paper { position: absolute; inset: 0; filter: url(#deckle) drop-shadow(0 28px 34px rgba(0,0,0,.55)); }
+.paper::before { content: ''; position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .16 0 0 0 .55 -.17'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 82% 78%, rgba(150,95,45,.2), transparent 30%),
+    radial-gradient(circle at 12% 30%, rgba(160,110,55,.14), transparent 26%),
+    linear-gradient(177deg, transparent 49.4%, rgba(110,75,40,.06) 49.9%, rgba(255,255,255,.22) 50.3%, transparent 51.5%),
+    radial-gradient(ellipse at 45% 38%, #fbf4e4 0%, #f1e3c6 66%, #d9bf93 100%);
+  box-shadow: inset 0 0 38px rgba(130,85,40,.38); }
+.spray { position: absolute; width: 36cqw; filter: sepia(.28) saturate(.85) drop-shadow(1px 4px 4px rgba(70,35,15,.4)); }
+.spray svg { display: block; width: 100%; }
+.spray.top { left: -5cqw; top: -5cqw; transform: rotate(-4deg); }
+.spray.bottom { right: -5cqw; bottom: -5cqw; width: 29cqw; transform: rotate(183deg); }
+.words { position: relative; padding: 0 5cqw; margin-top: -4cqw; }
+.card h3 { font: 400 13cqw/1.2 'Great Vibes', cursive; color: #7c1f2c; margin-bottom: 6cqw; }
+.card p { font: 500 5.2cqw/1.95 'Dancing Script', cursive; text-shadow: 0 0 1px rgba(74,44,34,.35); }
+.card .sign { margin-top: 6cqw; font-size: 6.4cqw; color: #8e2231; }
+.sign span { font-size: .8em; }
+.words > * { opacity: 0; transform: translateY(10px); transition: opacity 1.3s, transform 1.3s; }
+#final:not(.hidden) .words > * { opacity: 1; transform: none; }
+#final:not(.hidden) .words h3 { transition-delay: .7s; }
+#final:not(.hidden) .words p { transition-delay: 1.5s; }
+#final:not(.hidden) .words .sign { transition-delay: 2.6s; }
+
+/* wax seal */
+.seal { position: absolute; left: 10cqw; bottom: 6cqw; width: 15cqw; height: 15cqw; display: flex; align-items: center; justify-content: center; border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%; transform: rotate(-12deg);
+  background: radial-gradient(circle at 34% 28%, #c2404a, #8c1420 48%, #560811 100%);
+  box-shadow: 0 4px 9px rgba(50,10,5,.55), inset 0 0 0 .5cqw rgba(60,0,8,.35), inset 2px 3px 5px rgba(255,160,150,.35), inset -3px -4px 7px rgba(30,0,4,.6); }
+.seal span { width: 70%; height: 70%; display: flex; align-items: center; justify-content: center; border-radius: 50%; font: 400 8cqw 'Great Vibes', cursive; color: #e79a91; text-shadow: -1px -1px 1px rgba(40,0,5,.8), 1px 1px 1px rgba(255,170,160,.35); box-shadow: inset 2px 3px 5px rgba(30,0,4,.6), inset -1px -2px 3px rgba(255,150,140,.3); }
+
+#replay { font: 500 19px 'Cormorant Garamond', Georgia, serif; letter-spacing: .22em; text-transform: uppercase; color: #f3dfb4; background: rgba(30,8,14,.35); border: 1px solid rgba(214,176,106,.75); border-radius: 2px; padding: 13px 34px; outline: 1px solid rgba(214,176,106,.35); outline-offset: 5px; box-shadow: none; }
+#replay span { display: inline-block; margin-right: 6px; transition: transform .7s; }
+#replay:hover { background: rgba(214,176,106,.18); box-shadow: 0 0 28px rgba(214,176,106,.3); transform: none; }
+#replay:hover span { transform: rotate(-360deg); }
 
 #soundHint { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); white-space: nowrap; font-style: italic; font-size: 18px; color: #fff3e0; padding: 8px 20px; border-radius: 30px; background: rgba(20,10,25,.45); border: 1px solid rgba(255,230,200,.35); opacity: 0; visibility: hidden; transition: opacity 1s, visibility 1s; pointer-events: none; }
 #soundHint.show { opacity: 1; visibility: visible; }

@@ -15,7 +15,7 @@ const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (
 /* ---------- sound: put your files in the assets folder ---------- */
 const sounds = {
   music: new Audio('assets/universfield-tranquil-stream-387678.mp3'), // sunrise and flying birds; stops at the nest
-  song: new Audio('assets/thousand_years.mp3'), // takes over at the nest and repeats until the end
+  song: new Audio('assets/videoplayback.mp4'), // takes over at the nest and repeats until the end
   birds: new Audio('assets/birds.mp3'),   // birdsong, during flight and nest
   magic: new Audio('assets/magic.mp3')    // when the letter opens
 };
@@ -679,8 +679,217 @@ function rose(t, age) {
   ctx.restore();
 }
 
+/* ---------- the journey: jungle, city, mountain villages, then a blossom lakeside ---------- */
+const TW = 1600, TH = 700;
+// a strip of scenery that repeats sideways; items near an edge are painted on both sides
+const tile = draw => offscreen(TW, TH, draw);
+const wrap = (x, fn) => {
+  const start = seed; fn(x);
+  for (const other of [x < 460 ? x + TW : null, x > TW - 460 ? x - TW : null]) if (other !== null) { const end = seed; seed = start; fn(other); seed = end; }
+};
+function foliage(x, y, rx, ry, hue, sat, light, n, size) {
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, TAU), d = Math.sqrt(rnd()), px = x + Math.cos(a) * d * rx, py = y + Math.sin(a) * d * ry;
+    const lit = (y - py) / ry * 13 + (px - x) / rx * 5;
+    ellipse(px, py, size * rnd(.7, 1.4), size * rnd(.35, .7), rnd(0, TAU), `hsl(${hue + rnd(-12, 12)},${sat}%,${light + lit + rnd(-4, 4)}%)`);
+  }
+}
+const band = (base, amp, k, color) => { // gently rolling ground, seamless
+  ctx.beginPath(); ctx.moveTo(0, TH);
+  for (let x = 0; x <= TW; x += 16) ctx.lineTo(x, base + Math.sin(x / TW * TAU * k) * amp + Math.sin(x / TW * TAU * (k * 3 + 1)) * amp * .35);
+  ctx.lineTo(TW, TH); ctx.fillStyle = color; ctx.fill();
+};
+function palm(x, y, h, lean, color) {
+  ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.lineWidth = h * .035;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + lean * .2, y - h * .6, x + lean, y - h); ctx.stroke();
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI + i * Math.PI / 8 + rnd(-.15, .15), l = h * rnd(.28, .42), ex = x + lean + Math.cos(a) * l, ey = y - h + Math.sin(a) * l * .6 + l * .42;
+    const cx = x + lean + Math.cos(a) * l * .55, cy = y - h + Math.sin(a) * l * .75 - l * .12;
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + lean, y - h); ctx.quadraticCurveTo(cx, cy, ex, ey); ctx.stroke();
+    for (let j = 2; j < 22; j++) {
+      const f = j / 22, g = 1 - f, px = g * g * (x + lean) + 2 * g * f * cx + f * f * ex, py = g * g * (y - h) + 2 * g * f * cy + f * f * ey;
+      ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(px - 4, py + l * .16 * g + 5); ctx.lineTo(px, py); ctx.lineTo(px + 7, py + l * .13 * g + 4); ctx.stroke();
+    }
+  }
+}
+
+/* jungle */
+const jungleFar = tile(() => {
+  band(455, 24, 3, '#6f9486');
+  for (let i = 0; i < 90; i++) wrap(rnd(0, TW), x => foliage(x, rnd(420, 500), rnd(45, 85), rnd(32, 60), 158, 18, 50, 130, 7));
+});
+const jungleMid = tile(() => {
+  for (let i = 0; i < 17; i++) {
+    const x0 = i * TW / 17 + rnd(-45, 45), top = rnd(210, 500), lean = rnd(-25, 25);
+    wrap(x0, x => {
+      ctx.strokeStyle = '#33291d'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(x, TH); ctx.quadraticCurveTo(x + lean, 560, x + lean * .5, top); ctx.stroke();
+      foliage(x + lean * .5, top, 52, 34, 112, 36, 25, 170, 6); // leaves cover the top of every trunk
+      for (let j = 0; j < 7; j++) foliage(x + rnd(-85, 85), top + rnd(-45, 95), rnd(28, 68), rnd(18, 42), rnd(98, 135), 36, rnd(21, 30), 125, 6);
+      for (let j = 0; j < 3; j++) { const vx = x + rnd(-70, 70), vy = top + rnd(30, 70), l = rnd(60, 170); ctx.strokeStyle = '#2f4a24'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(vx, vy); ctx.quadraticCurveTo(vx + rnd(-22, 22), vy + l * .6, vx + rnd(-8, 8), vy + l); ctx.stroke(); foliage(vx, vy + l * .65, 6, l * .35, 105, 38, 27, 22, 4); }
+    });
+  }
+  for (let i = 0; i < 6; i++) wrap(rnd(0, TW), x => palm(x, 640, rnd(220, 310), rnd(-50, 50), '#2b4526'));
+  band(590, 16, 5, '#1d3320');
+  for (let i = 0; i < 80; i++) wrap(rnd(0, TW), x => foliage(x, rnd(570, 650), 55, 35, 105, 38, 20, 110, 8));
+});
+const jungleNear = tile(() => {
+  for (let i = 0; i < 46; i++) wrap(rnd(0, TW), x => foliage(x, rnd(665, 720), rnd(60, 110), rnd(45, 85), 115, 42, 11, 120, 12));
+  for (let i = 0; i < 70; i++) { const x0 = rnd(0, TW), y = rnd(640, 705), a = rnd(-2.7, -.45), l = rnd(55, 130), h = rnd(95, 130), li = rnd(11, 23); wrap(x0, x => leaf(x, y, l, a, h, li)); }
+});
+
+/* city at sunrise */
+function building(x, w, h, base, hue, light, detail) {
+  const top = base - h;
+  ctx.fillStyle = linear(x, 0, x + w, 0, [[0, `hsl(${hue},24%,${light + 13}%)`], [.28, `hsl(${hue},22%,${light + 4}%)`], [1, `hsl(${hue},26%,${light - 5}%)`]]);
+  ctx.fillRect(x, top, w, h + TH - base);
+  ctx.fillRect(x + w * .25, top - 14, w * .42, 14);
+  if (rnd() < .35) ctx.fillRect(x + w * .46, top - rnd(40, 70), 2.5, 60);
+  ctx.fillStyle = 'rgba(255,214,170,.55)'; ctx.fillRect(x, top, 2, h);
+  if (!detail) return;
+  for (let yy = top + 9; yy < TH - 8; yy += 13) for (let xx = x + 6; xx < x + w - 7; xx += 10) {
+    const v = rnd();
+    ctx.fillStyle = v < .13 ? 'rgba(255,208,128,.95)' : v < .2 ? 'rgba(255,238,205,.65)' : v < .6 ? 'rgba(150,180,215,.3)' : 'rgba(15,18,34,.45)';
+    ctx.fillRect(xx, yy, 5, 7);
+  }
+}
+function skyline(base, minH, maxH, hue, light, detail, minW, maxW) {
+  let x = 0;
+  while (x < TW) { const w = Math.min(rnd(minW, maxW), TW - x); building(x, w - 3, rnd(minH, maxH), base, hue + rnd(-14, 14), light + rnd(-4, 4), detail); x += w; }
+}
+const cityFar = tile(() => { skyline(520, 60, 190, 285, 55, false, 26, 70); });
+const cityMid = tile(() => { skyline(590, 70, 250, 245, 32, true, 46, 100); });
+const cityNear = tile(() => {
+  skyline(665, 28, 105, 18, 17, true, 80, 170);
+  for (let i = 0; i < 55; i++) wrap(rnd(0, TW), x => foliage(x, rnd(672, 705), rnd(25, 55), rnd(14, 28), 110, 28, 14, 60, 6));
+});
+
+/* snow mountains, terraced fields and village houses */
+const peaksFar = tile(() => {
+  const pts = [[0, 400]];
+  for (let x = rnd(60, 110), up = true; x < TW - 60; x += rnd(55, 135), up = !up) pts.push([x, up ? rnd(150, 330) : rnd(300, 430)]);
+  pts.push([TW, 400]);
+  const outline = () => {
+    ctx.beginPath(); ctx.moveTo(0, TH); ctx.lineTo(0, 400);
+    for (let i = 1; i < pts.length; i++) for (let s = 1; s <= 8; s++) { const f = s / 8; ctx.lineTo(lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f) + (s < 8 ? rnd(-17, 17) : 0)); }
+    ctx.lineTo(TW, TH);
+  };
+  outline(); ctx.fillStyle = linear(0, 140, 0, 520, [[0, '#fff6ee'], [.3, '#e2d6e6'], [.55, '#97a0c2'], [1, '#8d93ae']]); ctx.fill();
+  ctx.save(); outline(); ctx.clip();
+  pts.forEach(([x, y]) => { if (y > 300) return;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rnd(110, 150), y + 250); ctx.lineTo(x + rnd(5, 35), y + 270); ctx.lineTo(x + rnd(18, 40), y + 120); ctx.closePath(); ctx.fillStyle = 'rgba(80,90,140,.42)'; ctx.fill();
+    for (let i = 0; i < 45; i++) { const sx = x + rnd(-80, 80), sy = y + rnd(50, 240); ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,.5)' : 'rgba(70,76,115,.4)'; ctx.lineWidth = rnd(1, 3); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (sx - x) * .22, sy + rnd(18, 55)); ctx.stroke(); }
+  });
+  ctx.restore();
+});
+const hills = tile(() => {
+  band(440, 34, 2, linear(0, 400, 0, 620, [[0, '#6c8a72'], [1, '#43634a']]));
+  for (let i = 0; i < 260; i++) wrap(rnd(0, TW), x => foliage(x, rnd(450, 520), 22, 13, 128, 24, 29, 26, 4));
+  for (let k = 0; k < 9; k++) { // terraces
+    const base = 515 + k * 22;
+    band(base, 17, 3, `hsl(${k % 2 ? 62 : 84},${44 - k}%,${51 - k * 3}%)`);
+    for (let i = 0; i < 380; i++) { const x = rnd(0, TW), y = base + Math.sin(x / TW * TAU * 3) * 17 + Math.sin(x / TW * TAU * 10) * 6 + rnd(3, 20); ctx.fillStyle = 'rgba(30,60,20,.3)'; ctx.fillRect(x, y, 2, rnd(2, 6)); }
+  }
+});
+const village = tile(() => {
+  for (let i = 0; i < 9; i++) {
+    const x0 = i * TW / 9 + rnd(0, 80), y = rnd(625, 665), w = rnd(52, 80), white = rnd() < .5;
+    wrap(x0, x => {
+      for (let j = 0; j < 3; j++) foliage(x + rnd(-45, w + 45), y + rnd(-5, 25), 36, 28, 112, 34, 23, 100, 6);
+      ctx.fillStyle = white ? '#e9ddca' : '#b97f5c'; ctx.fillRect(x, y, w, 44);
+      ctx.fillStyle = 'rgba(40,25,30,.28)'; ctx.fillRect(x + w * .68, y, w * .32, 44);
+      ctx.beginPath(); ctx.moveTo(x - 10, y + 3); ctx.lineTo(x + w * .22, y - 28); ctx.lineTo(x + w * .82, y - 28); ctx.lineTo(x + w + 10, y + 3); ctx.closePath(); ctx.fillStyle = '#8b3f33'; ctx.fill();
+      ctx.fillStyle = '#4a2f26'; ctx.fillRect(x + w * .14, y + 12, 10, 12); ctx.fillRect(x + w * .42, y + 20, 12, 24); ctx.fillRect(x + w * .76, y + 12, 9, 12);
+    });
+  }
+  for (let i = 0; i < 40; i++) wrap(rnd(0, TW), x => foliage(x, rnd(680, 715), rnd(40, 80), rnd(24, 44), 105, 36, 14, 90, 9));
+});
+
+function strip(img, offset) {
+  const k = Math.max(H / TH, .55), w = TW * k;
+  for (let x = ((offset * k) % w + w) % w - w; x < W; x += w) ctx.drawImage(img, x, H - TH * k, w + 1, TH * k);
+}
+function morningSky(colors, sunX, sunY, t) {
+  ctx.fillStyle = linear(0, 0, 0, H * .85, colors.map((c, i) => [i / (colors.length - 1), c])); ctx.fillRect(0, 0, W, H);
+  const r = Math.min(W, H) * .05;
+  ellipse(sunX * W, sunY * H, r * 7, r * 7, 0, radial(sunX * W, sunY * H, 0, r * 7, [[0, 'rgba(255,236,190,.9)'], [.2, 'rgba(255,205,140,.35)'], [1, 'rgba(255,190,130,0)']]));
+  ellipse(sunX * W, sunY * H, r, r, 0, '#fff6d6');
+  for (let i = 0; i < 4; i++) { ctx.globalAlpha = .6; ctx.drawImage(cloudLight, ((i * .31 + t * .008) % 1.3) * W - W * .2, H * (.04 + (i % 3) * .1), W * .4, W * .13); }
+  ctx.globalAlpha = 1;
+}
+function mist(y, h, color) {
+  ctx.fillStyle = linear(0, H * (y - h), 0, H * (y + h), [[0, `rgba(${color},0)`], [.5, `rgba(${color},.55)`], [1, `rgba(${color},0)`]]);
+  ctx.fillRect(0, H * (y - h), W, H * h * 2);
+}
+const places = [
+  t => { // jungle
+    morningSky(['#6fa5b8', '#c4ddc6', '#f6e7bb'], .22, .24, t);
+    strip(jungleFar, t * 22); mist(.68, .14, '220,236,214');
+    strip(jungleMid, t * 75); mist(.88, .1, '205,225,200'); strip(jungleNear, t * 190);
+  },
+  t => { // city
+    morningSky(['#4f6ca8', '#c796ad', '#ffcb94'], .74, .4, t);
+    strip(cityFar, t * 18); mist(.74, .15, '255,205,180');
+    strip(cityMid, t * 60); mist(.9, .1, '235,180,170'); strip(cityNear, t * 150);
+  },
+  t => { // mountains and villages
+    morningSky(['#4e86c4', '#a8cbe4', '#ffe3c4'], .82, .18, t);
+    strip(peaksFar, t * 14); mist(.69, .09, '235,232,244');
+    strip(hills, t * 55); mist(.8, .07, '255,236,210'); strip(village, t * 140);
+  }
+];
+
+const LEG = 7; // seconds over each place
+let buffer;
+function faded(alpha, draw) { // draws a whole scene at the given strength, for smooth changes
+  if (alpha >= 1) return draw();
+  if (!buffer) buffer = document.createElement('canvas');
+  if (buffer.width !== cv.width || buffer.height !== cv.height) { buffer.width = cv.width; buffer.height = cv.height; }
+  const old = ctx; ctx = buffer.getContext('2d'); ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); draw(); ctx = old;
+  ctx.globalAlpha = clamp(alpha); ctx.drawImage(buffer, 0, 0, W, H); ctx.globalAlpha = 1;
+}
+function journey(t) {
+  const u = Math.max(0, t - T.travel), i = Math.min(2, Math.floor(u / LEG)), left = (i + 1) * LEG - u;
+  places[i](t);
+  if (i < 2 && left < 1) faded(1 - left, () => places[i + 1](t));
+  const m = Math.max(S, .55), flap = Math.sin(t * 10);
+  const arrive = seg(u, 0, 2.5), exit = seg(u, 3 * LEG - 2.2, 3 * LEG - .3);
+  const x = lerp(W * 1.2, W * .5, arrive) + Math.sin(u * .55) * W * .1 - exit * W * .85;
+  const y = H * .31 + Math.sin(u * 1.25) * H * .055 - exit * H * .07;
+  envelope(x - 94 * m, y + 26 * m + flap * 3, 110 * m, .2 + Math.sin(t * 4) * .12);
+  bird(x, y - flap * 5, 1.2 * m, -1, { male: true, flying: true, flap, tilt: Math.cos(u * 1.25) * .08, beak: .15 });
+}
+
+/* the place where the letter is dropped: blossom trees and a flower meadow beside the lake */
+const bloom = tile(() => {
+  for (const [side, sx] of [[1, 0], [-1, TW]]) {
+    ctx.strokeStyle = '#3d2620'; ctx.lineCap = 'round';
+    for (const [w, a, b, c, d] of [[34, -10, 720, 70, 420, ], [20, 50, 500, 170, 250], [12, 90, 400, 330, 200], [10, 20, 560, 280, 440]]) {
+      ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(sx + side * a, b); ctx.quadraticCurveTo(sx + side * (a + c) * .4, d, sx + side * c, d); ctx.stroke();
+    }
+    for (const [x, y, r] of [[40, 300, 120], [170, 235, 105], [300, 200, 80], [90, 190, 95], [270, 425, 70], [30, 440, 90], [380, 190, 48], [190, 330, 60]])
+      foliage(sx + side * x, y, r, r * .68, 345, 78, 79, Math.round(r * 3.6), 6.5);
+  }
+  band(668, 9, 4, linear(0, 640, 0, 700, [[0, '#56703a'], [1, '#1f3218']]));
+  for (let i = 0; i < 1500; i++) { const x = rnd(0, TW), y = rnd(655, 702), h = rnd(10, 34); ctx.strokeStyle = `hsl(${rnd(75, 110)},40%,${rnd(18, 40)}%)`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + rnd(-6, 6), y - h * .6, x + rnd(-11, 11), y - h); ctx.stroke(); }
+  for (let i = 0; i < 230; i++) {
+    const x = rnd(0, TW), y = rnd(640, 698), r = rnd(2.5, 6), hue = [350, 330, 45, 20, 280][i % 5];
+    for (let p = 0; p < 5; p++) ellipse(x + Math.cos(p * TAU / 5) * r * .8, y + Math.sin(p * TAU / 5) * r * .5, r * .75, r * .5, p * TAU / 5, `hsl(${hue},80%,${68 + p * 3}%)`);
+    ellipse(x, y, r * .4, r * .3, 0, '#f5c33b');
+  }
+});
+function paradise(t) {
+  sky(.88, t);
+  // stretched to the screen so a tree frames each side
+  const h = Math.min(H, W * 1.15);
+  ctx.drawImage(bloom, 0, H - h, W, h);
+  for (let i = 0; i < 40; i++) { // falling blossom
+    const y = ((i * .137 + t * (.025 + (i % 5) * .006)) % 1.1) - .05;
+    ellipse(((i * .618) % 1) * W + Math.sin(t * .9 + i) * 35, y * H, 5, 3, t + i, 'rgba(255,205,218,.85)');
+  }
+}
+
 /* ---------- timeline (seconds) ---------- */
-const T = { nest: NEST_T, drop: 34, land: 42.5, open: 43.4 }; // the envelope opens by itself just after landing
+const T = { nest: NEST_T, travel: 34, drop: 55, land: 63.5, open: 64.4 }; // the envelope opens by itself just after landing
 Object.assign(T, { msg: T.open + 1.7, gone: T.open + 13.5, rose: T.open + 15, button: T.open + 24 });
 const video = $('roseVideo');
 let hasVideo = false;
@@ -698,19 +907,9 @@ function render(t) {
     });
     if (t > 9) for (let i = 0; i < 3; i++) farBird(W * 1.1 - (t - 9 - i * .6) * W * .15, H * (.17 + i * .06), (34 - i * 5) * m, t * (6 + i) + i, 'rgba(28,18,32,.95)');
   }
-  if (t >= T.nest - .8 && t < T.drop) {
-    ctx.globalAlpha = 1;
-    const a = seg(t, T.nest - .8, T.nest + .8);
-    if (a < 1) { const layer = offscreen(cv.width, cv.height, () => { ctx.scale(cv.width / W, cv.height / H); nestScene(t); }); ctx.globalAlpha = a; ctx.drawImage(layer, 0, 0, W, H); ctx.globalAlpha = 1; }
-    else nestScene(t);
-  }
-  if (t >= T.drop - .8) {
-    ctx.globalAlpha = seg(t, T.drop - .8, T.drop);
-    if (t >= T.drop) ctx.globalAlpha = 1;
-    const layerNeeded = ctx.globalAlpha < 1;
-    if (layerNeeded) { const a = ctx.globalAlpha; const layer = offscreen(cv.width, cv.height, () => { ctx.scale(cv.width / W, cv.height / H); sky(.88, t); }); ctx.globalAlpha = a; ctx.drawImage(layer, 0, 0, W, H); ctx.globalAlpha = 1; }
-    else sky(.88, t);
-  }
+  if (t >= T.nest - .8 && t < T.travel) faded(seg(t, T.nest - .8, T.nest + .8), () => nestScene(t));
+  if (t >= T.travel - .8 && t < T.drop) faded(seg(t, T.travel - .8, T.travel), () => journey(t));
+  if (t >= T.drop - .8) faded(seg(t, T.drop - .8, T.drop), () => paradise(t));
   if (t >= T.drop) {
     const u = t - T.drop, m = Math.max(S, .55);
     // father crosses the sky and lets go
@@ -809,6 +1008,8 @@ function begin(offset = 0) {
   if (offset < T.nest - 1) startMusic();
 }
 $('final').classList.add('hidden');
+// the letter wears the same hand-drawn roses as the greeting
+document.querySelectorAll('.spray').forEach(el => el.appendChild(document.querySelector('.corner svg').cloneNode(true)));
 // browsers only allow sound after a tap
 let unlocked = false;
 addEventListener('pointerdown', () => {
