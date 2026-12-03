@@ -15,10 +15,11 @@ const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (
 /* ---------- sound: put your files in the assets folder ---------- */
 const sounds = {
   music: new Audio('assets/universfield-tranquil-stream-387678.mp3'), // sunrise and flying birds; stops at the nest
+  song: new Audio('assets/thousand_years.mp3'), // takes over at the nest and repeats until the end
   birds: new Audio('assets/birds.mp3'),   // birdsong, during flight and nest
   magic: new Audio('assets/magic.mp3')    // when the letter opens
 };
-sounds.music.loop = sounds.birds.loop = true;
+sounds.music.loop = sounds.song.loop = sounds.birds.loop = true;
 sounds.music.volume = .6;
 const play = n => { sounds[n].currentTime = 0; return sounds[n].play(); };
 const quietly = n => play(n).catch(() => {});
@@ -28,6 +29,16 @@ function startMusic() {
   // if the browser blocks sound, show a small hint asking for a tap
   play('music').then(() => $('soundHint').classList.remove('show'))
     .catch(e => { if (e.name === 'NotAllowedError') $('soundHint').classList.add('show'); });
+}
+let fadeIn;
+function startSong() {
+  clearInterval(fadeIn); sounds.song.muted = false; sounds.song.volume = 0;
+  play('song').then(() => $('soundHint').classList.remove('show'))
+    .catch(e => { if (e.name === 'NotAllowedError') $('soundHint').classList.add('show'); });
+  fadeIn = setInterval(() => {
+    sounds.song.volume = Math.min(.75, sounds.song.volume + .03);
+    if (sounds.song.volume >= .75) clearInterval(fadeIn);
+  }, 90);
 }
 function stopMusic() { // gentle fade as the nest appears
   $('soundHint').classList.remove('show');
@@ -427,7 +438,7 @@ function heart(x, y, r, light, dark) {
   ellipse(-r * .45, -r * .47, r * .22, r * .13, -.6, 'rgba(255,255,255,.7)');
   ctx.restore();
 }
-function envelope(x, y, w, ang, open = 0, signal = 0) {
+function envelope(x, y, w, ang, open = 0) {
   const h = w * .64;
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
   ctx.shadowColor = 'rgba(40,15,5,.45)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
@@ -446,24 +457,8 @@ function envelope(x, y, w, ang, open = 0, signal = 0) {
   ctx.beginPath(); ctx.moveTo(-w / 2, h / 2); ctx.lineTo(0, 0); ctx.lineTo(w / 2, h / 2); ctx.stroke();
   if (open <= .5) {
     flap();
-    ctx.fillStyle = '#7d1c2a'; ctx.textAlign = 'center'; ctx.font = `${w * .2}px 'Great Vibes', cursive`; ctx.fillText('Pra', -w * .055, h * .42);
-    heart(w * .13, h * .36, w * .043, '#ef6a74', '#b3122a');
-    const beat = signal ? Math.max(0, Math.sin(signal * 5)) : 0;
-    if (signal) { // the seal shines and sends out rings to invite a tap
-      ctx.save();
-      ellipse(0, -h * .08, w * .3, w * .3, 0, radial(0, -h * .08, 0, w * .3, [[0, `rgba(255,60,80,${.5 + beat * .4})`], [.4, `rgba(255,50,70,${.18 + beat * .2})`], [1, 'rgba(255,40,60,0)']]));
-      for (let i = 0; i < 3; i++) {
-        const g = (signal * .55 + i / 3) % 1;
-        ctx.strokeStyle = `rgba(225,35,60,${(1 - g) * .8})`; ctx.lineWidth = 2.5 * (1 - g) + .5;
-        ctx.beginPath(); ctx.arc(0, -h * .08, w * (.08 + g * .24), 0, TAU); ctx.stroke();
-      }
-      ctx.restore();
-    }
-    heart(0, -h * .08, w * .095 * (1 + beat * .18), '#ff6b76', '#a30d22');
-    if (signal) for (let i = 0; i < 7; i++) {
-      const a = i * TAU / 7 + signal * .6, d = w * (.14 + .04 * Math.sin(signal * 3 + i));
-      sparkle(Math.cos(a) * d, -h * .08 + Math.sin(a) * d * .8, w * .022, Math.abs(Math.sin(signal * 4 + i * 1.7)));
-    }
+    ctx.fillStyle = '#7d1c2a'; ctx.textAlign = 'center'; ctx.font = `${w * .2}px 'Great Vibes', cursive`; ctx.fillText('Pra', 0, h * .42);
+    heart(0, h * .03, w * .08, '#ff6b76', '#a30d22'); // heart seal
   }
   ctx.restore();
 }
@@ -685,11 +680,8 @@ function rose(t, age) {
 }
 
 /* ---------- timeline (seconds) ---------- */
-const LATER = 1e6; // the opening and everything after it is scheduled when the heart is tapped
-const T = { nest: NEST_T, drop: 34, land: 42.5 };
-function schedule(open) { Object.assign(T, { open, msg: open + 1.7, gone: open + 11.5, rose: open + 13, button: open + 22 }); }
-schedule(LATER);
-let waiting = false;
+const T = { nest: NEST_T, drop: 34, land: 42.5, open: 43.4 }; // the envelope opens by itself just after landing
+Object.assign(T, { msg: T.open + 1.7, gone: T.open + 13.5, rose: T.open + 15, button: T.open + 24 });
 const video = $('roseVideo');
 let hasVideo = false;
 video.addEventListener('loadeddata', () => hasVideo = true);
@@ -736,16 +728,9 @@ function render(t) {
       const y = lerp(relY, restY, f * f * .4 + e * .6) + Math.sin(t * 2) * 5 * f;
       const w = lerp(110 * m, big, e), rot = Math.sin(f * 14) * .55 * (1 - f);
       const op = seg(t, T.open, T.open + 3);
-      if (op > 0) sparkle(W / 2, y - w * .2, w * .5, .55 * Math.sin(Math.min(op, 1) * Math.PI * .8));
       ctx.globalAlpha = 1 - gone;
-      waiting = f >= 1 && T.open === LATER;
-      envelope(x, y + gone * H * .25, w, rot, op, waiting ? t - T.land + .01 : 0);
+      envelope(x, y + gone * H * .25, w, rot, op);
       ctx.globalAlpha = 1;
-      if (waiting) {
-        ctx.textAlign = 'center'; ctx.font = `italic ${Math.max(22, w * .09)}px 'Cormorant Garamond', serif`;
-        ctx.fillStyle = `rgba(255,246,232,${.65 + .35 * Math.sin(t * 3)})`; ctx.shadowColor = 'rgba(40,10,20,.9)'; ctx.shadowBlur = 8;
-        ctx.fillText('Tap the heart', x, Math.min(H - 14, y + w * .48)); ctx.shadowBlur = 0;
-      }
       for (let i = 0; i < 14; i++) sparkle(x + Math.sin(i * 4 + t * 3) * w * .5, y - (i * 13 % 90) * (1 - f) - 10, 2 + i % 3, (1 - f) * Math.abs(Math.sin(t * 5 + i)));
     }
     const burst = t - T.open - .8;
@@ -805,10 +790,9 @@ function frame(now) {
   const t = t0 === null ? 0 : (now - t0) / 1000;
   render(t0 === null ? now / 1000 % 1 : t);
   if (t0 !== null) {
-    once('musicOff', t > T.nest - 1, stopMusic);
+    once('musicOff', t > T.nest - 1, () => { stopMusic(); startSong(); });
     once('birds', t > T.nest, () => quietly('birds'));
     once('quiet', t > T.drop + 4, () => sounds.birds.pause());
-    cv.style.cursor = waiting ? 'pointer' : 'default';
     once('magic', t > T.open, () => quietly('magic'));
     once('msg', t > T.msg, () => $('message').classList.add('show'));
     once('letterGone', t > T.gone, () => $('message').classList.add('gone'));
@@ -819,22 +803,49 @@ function frame(now) {
 }
 function begin(offset = 0) {
   fired = {}; t0 = performance.now() - offset * 1000;
-  waiting = false; schedule(offset > T.land + .5 ? 43 : LATER);
   $('final').classList.add('hidden');
   $('message').classList.remove('show', 'gone'); $('clickWrap').classList.remove('show'); video.classList.remove('show'); video.pause();
-  sounds.birds.pause(); sounds.music.pause(); if (offset < T.nest - 1) startMusic();
+  sounds.birds.pause(); sounds.music.pause(); sounds.song.pause(); clearInterval(fadeIn);
+  if (offset < T.nest - 1) startMusic();
 }
 $('final').classList.add('hidden');
-// browsers only allow sound after a tap: if it was blocked, the tap restarts the sunrise with music
+// browsers only allow sound after a tap
+let unlocked = false;
 addEventListener('pointerdown', () => {
-  if ($('soundHint').classList.contains('show')) begin();
+  const t = (performance.now() - t0) / 1000;
+  if ($('soundHint').classList.contains('show')) {
+    unlocked = true;
+    if (t < T.nest - 1) begin(); else startSong();
+  } else if (!unlocked && t < T.nest - 1) { // phones: get the second song ready while we have a tap
+    unlocked = true;
+    const a = sounds.song; a.muted = true;
+    a.play().then(() => { if (a.muted) { a.pause(); a.muted = false; } }).catch(() => { a.muted = false; });
+  }
 });
-cv.addEventListener('click', () => {
-  if (!waiting) return;
-  waiting = false; schedule((performance.now() - t0) / 1000);
-});
+
+// sound (and the story) only run while this page is on screen
+let away = null;
+function leave() {
+  if (away) return;
+  away = { at: performance.now(), playing: Object.values(sounds).filter(a => !a.paused) };
+  Object.values(sounds).forEach(a => a.pause()); video.pause();
+}
+function comeBack() {
+  if (!away || document.hidden) return;
+  t0 += performance.now() - away.at;
+  away.playing.forEach(a => a.play().catch(() => {}));
+  if (video.classList.contains('show') && !video.ended) video.play().catch(() => {});
+  away = null;
+}
+document.addEventListener('visibilitychange', () => document.hidden ? leave() : comeBack());
+addEventListener('pagehide', leave);
+addEventListener('pageshow', comeBack);
+// nothing may start playing while the page is in the background
+Object.values(sounds).forEach(a => a.addEventListener('playing', () => { if (document.hidden) { if (away && !away.playing.includes(a)) away.playing.push(a); a.pause(); } }));
 $('clickBtn').onclick = () => { $('final').classList.remove('hidden'); quietly('magic'); };
 $('replay').onclick = () => begin();
+
 const jump = parseFloat(new URLSearchParams(location.search).get('t')); // preview: index.html?t=45
 begin(isNaN(jump) ? 0 : jump); // the sunrise starts as soon as the page opens
+if (document.hidden) leave();
 requestAnimationFrame(frame);
