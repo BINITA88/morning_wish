@@ -90,3 +90,22 @@ button:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 14px 42px 
 
 #soundHint { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); white-space: nowrap; font-style: italic; font-size: 18px; color: #fff3e0; padding: 8px 20px; border-radius: 30px; background: rgba(20,10,25,.45); border: 1px solid rgba(255,230,200,.35); opacity: 0; visibility: hidden; transition: opacity 1s, visibility 1s; pointer-events: none; }
 #soundHint.show { opacity: 1; visibility: visible; }
+
+/* phones and tablets */
+html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+#final { -webkit-backdrop-filter: blur(9px); padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+#clickWrap { bottom: calc(3.5vh + env(safe-area-inset-bottom)); }
+@media (max-width: 420px) {
+  #clickBtn { padding: 12px 30px; font-size: 19px; }
+  .flower-pointer { width: 68px; height: 94px; margin-top: -28px; }
+}
+/* short, sideways phones */
+@media (max-height: 500px) {
+  #final { gap: 14px; padding-top: 12px; padding-bottom: 12px; }
+  .card { width: min(90vw, 62vh); }
+  #replay { font-size: 13px; padding: 8px 22px; }
+  #clickBtn { padding: 9px 28px; font-size: 17px; }
+  .flower-pointer { width: 56px; height: 78px; margin-top: -26px; }
+}
+/* the music hint sits at the top so it never covers a button */
+#soundHint { top: calc(12px + env(safe-area-inset-top)); bottom: auto; font-size: 16px; }

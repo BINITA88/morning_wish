@@ -35,17 +35,19 @@ function startSong() {
   clearInterval(fadeIn); sounds.song.muted = false; sounds.song.volume = 0;
   play('song').then(() => $('soundHint').classList.remove('show'))
     .catch(e => { if (e.name === 'NotAllowedError') $('soundHint').classList.add('show'); });
+  let steps = 25;
   fadeIn = setInterval(() => {
     sounds.song.volume = Math.min(.75, sounds.song.volume + .03);
-    if (sounds.song.volume >= .75) clearInterval(fadeIn);
+    if (!--steps) clearInterval(fadeIn);
   }, 90);
 }
 function stopMusic() { // gentle fade as the nest appears
   $('soundHint').classList.remove('show');
   clearInterval(fader);
+  let steps = 20;
   fader = setInterval(() => {
     sounds.music.volume = Math.max(0, sounds.music.volume - .03);
-    if (!sounds.music.volume) { sounds.music.pause(); clearInterval(fader); }
+    if (!--steps) { sounds.music.pause(); clearInterval(fader); }
   }, 70);
 }
 
@@ -67,6 +69,9 @@ function offscreen(w, h, draw) {
 }
 
 /* ---------- sky, sun, clouds, mountains, water ---------- */
+const upright = () => H > W * 1.15;                       // phones and tablets held upright
+const horizon = () => H * (upright() ? .66 : .72);
+const relief = () => upright() ? Math.min(H, W * .95) : H; // how tall the landscape features are
 const stars = Array.from({ length: 160 }, () => [rnd(), rnd(0, .6), rnd(.4, 1.5), rnd(0, 6)]);
 const cloudSprite = offscreen(600, 200, () => {
   for (let i = 0; i < 130; i++) {
@@ -89,8 +94,9 @@ const ridges = [0, 1, 2].map(k => {
   return pts;
 });
 
+let mirror;
 function sky(p, t) { // p: 0 = night, 1 = full morning
-  const hz = H * .72;
+  const hz = horizon(), U = relief();
   const col = (a, b, c) => p < .5 ? mix(a, b, p * 2) : mix(b, c, p * 2 - 1);
   ctx.fillStyle = linear(0, 0, 0, hz, [
     [0, col([4, 7, 22], [40, 52, 110], [70, 128, 192])],
@@ -102,7 +108,7 @@ function sky(p, t) { // p: 0 = night, 1 = full morning
   stars.forEach(s => ellipse(s[0] * W, s[1] * H, s[2], s[2], 0, `rgba(255,255,255,${.5 + .5 * Math.sin(t * 2 + s[3])})`));
   ctx.globalAlpha = 1;
 
-  const sx = W * .5, sy = lerp(hz + H * .11, H * .34, p), r = Math.min(W, H) * .062;
+  const sx = W * .5, sy = lerp(hz + U * .11, hz - U * (upright() ? .6 : .38), p), r = Math.min(W, H) * .062;
   ctx.globalCompositeOperation = 'lighter';
   ctx.fillStyle = radial(sx, sy, 0, Math.max(W, H) * .75, [[0, `rgba(255,170,90,${.55 * clamp(p * 2)})`], [.25, `rgba(255,120,80,${.18 * p})`], [1, 'rgba(255,100,80,0)']]);
   ctx.fillRect(0, 0, W, H);
@@ -126,23 +132,30 @@ function sky(p, t) { // p: 0 = night, 1 = full morning
 
   const far = [[[26, 25, 52], [168, 122, 150]], [[18, 18, 38], [110, 82, 112]], [[9, 11, 24], [54, 50, 68]]];
   ridges.forEach((pts, k) => {
-    const base = hz - H * (.075 - k * .032), amp = H * (.065 - k * .012);
+    const base = hz - U * (.075 - k * .032), amp = U * (.065 - k * .012);
+    const span = Math.max(W, U * 1.55), shift = (span - W) / 2; // never squeeze the mountains into spikes
     ctx.beginPath(); ctx.moveTo(0, hz + 2);
     pts.forEach((v, i) => {
-      const x = i / 160 * W, dip = 1 - .6 * Math.exp(-(((x - sx) / (W * .17)) ** 2));
-      ctx.lineTo(x, Math.min(hz, base - (v + 1) * amp * dip + (1 - dip) * H * .035));
+      const x = i / 160 * span - shift, dip = 1 - .6 * Math.exp(-(((x - sx) / (span * .17)) ** 2));
+      ctx.lineTo(x, Math.min(hz, base - (v + 1) * amp * dip + (1 - dip) * U * .035));
     });
     ctx.lineTo(W, hz + 2); ctx.closePath();
     ctx.fillStyle = linear(0, base - amp * 2, 0, hz, [[0, mix(...far[k], p)], [1, mix(far[k][0], [225, 160, 145], p * (.75 - k * .25))]]);
     ctx.fill();
   });
 
-  const src = ctx.canvas, d = src.width / W, deep = H - hz;
+  const deep = H - hz, small = Math.min(W, H) < 600, d = (ctx.canvas.width / W) * (small ? .6 : .8);
+  const reach = Math.min(hz, deep * 1.7 + 12), top = hz - reach;
+  if (!mirror) mirror = document.createElement('canvas');
+  const mw = Math.ceil(W * d), mh = Math.ceil(reach * d);
+  if (mirror.width !== mw || mirror.height !== mh) { mirror.width = mw; mirror.height = mh; }
+  mirror.getContext('2d').drawImage(ctx.canvas, 0, top * (ctx.canvas.height / H), ctx.canvas.width, reach * (ctx.canvas.height / H), 0, 0, mw, mh);
   ctx.fillStyle = col([10, 12, 30], [60, 50, 90], [70, 100, 130]); ctx.fillRect(0, hz, W, deep);
-  for (let y = 0; y < deep; y += 1.5) {
-    const f = y / deep, from = Math.max(0, hz - y * 1.7 - 4 + Math.sin(y * .11 - t * 1.3) * 2 * f);
+  const row = small ? 2.5 : 1.8;
+  for (let y = 0; y < deep; y += row) {
+    const f = y / deep, from = Math.max(top, hz - y * 1.7 - 4 + Math.sin(y * .11 - t * 1.3) * 2 * f);
     const dx = Math.sin(y * .17 + t * 1.4) * (.4 + f * 2.5) + Math.sin(y * .047 - t * .8) * f * 3;
-    ctx.drawImage(src, 0, from * d, src.width, 2 * d, dx - 8, hz + y, W + 16, 2.2);
+    ctx.drawImage(mirror, 0, (from - top) * d, mw, Math.max(1, 2 * d), dx - 8, hz + y, W + 16, row + .7);
   }
   ctx.fillStyle = linear(0, hz, 0, H, [[0, 'rgba(30,35,70,.08)'], [.5, 'rgba(18,34,62,.34)'], [1, 'rgba(5,14,30,.72)']]);
   ctx.fillRect(0, hz, W, deep);
@@ -182,7 +195,7 @@ const boatSprite = offscreen(520, 230, () => {
   ellipse(484, 89, 7, 10, 0, '#ffd98a');
 });
 function boat(t) {
-  const hz = H * .72, w = Math.max(190, Math.min(W * .27, H * .52)), k = w / 520;
+  const hz = horizon(), w = upright() ? W * .5 : Math.max(190, Math.min(W * .27, H * .52)), k = w / 520;
   const x = W * .1 + t * W * .011, y = hz + (H - hz) * .46 + Math.sin(t * 1.3) * 2.5;
   const rock = Math.sin(t * 1.1) * .012, water = y + 62 * k;
   for (let i = 0; i < 52; i++) { // broken reflection
@@ -475,8 +488,11 @@ function nestScene(t) {
   });
   ctx.fillStyle = radial(W * .82, H * .1, 0, Math.max(W, H) * .8, [[0, 'rgba(255,232,180,.8)'], [1, 'rgba(255,210,150,0)']]); ctx.fillRect(0, 0, W, H);
 
-  const wide = seg(u, 9, 10.8), zoom = lerp(lerp(1.35, 1.6, seg(u, 0, 4)), 1, wide);
-  ctx.save(); ctx.translate(W / 2, H * .56); ctx.scale(S * zoom, S * zoom); ctx.translate(lerp(-58, 0, wide), lerp(30, 0, wide));
+  const wide = seg(u, 9, 10.8),
+    ns = Math.max(S, W / 1330), fit = W / (ns * 600); // ns: never let the branches end inside the screen
+  // widest zoom that keeps both parents in view // widest zoom that keeps both parents in view
+  const zoom = Math.min(lerp(lerp(1.35, 1.6, seg(u, 0, 4)), 1, wide), Math.max(.94, fit)), tight = fit < 1.3;
+  ctx.save(); ctx.translate(W / 2, H * .56); ctx.scale(ns * zoom, ns * zoom); ctx.translate(tight ? 0 : lerp(-58, 0, wide), tight ? 0 : lerp(30, 0, wide));
   ctx.drawImage(treeLayer, -700, -500 + Math.sin(t * .9) * 2);
   ctx.drawImage(nestBack, -350, -120);
 
@@ -656,7 +672,10 @@ function rose(t, age) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ellipse(cx, cy - unit * .5, unit * 1.7, unit * 1.5, 0, radial(cx, cy - unit * .5, 0, unit * 1.6, [[0, `rgba(150,0,30,${.16 * seg(age, 2, 7)})`], [1, 'rgba(120,0,20,0)']]));
+  const skip = Math.min(W, H) < 600 ? 3 : 0; // fewer particles on phones
+  let index = 0;
   for (const q of rosePts) {
+    if (skip && ++index % skip === 0) continue;
     // particles gather from the dark, stem first and petals last
     const g = ease(clamp((age - q.d * 3.6) / 3.2));
     if (age < q.d * 1.2) continue;
@@ -777,35 +796,96 @@ const peaksFar = tile(() => {
   ctx.save(); outline(); ctx.clip();
   pts.forEach(([x, y]) => { if (y > 300) return;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rnd(110, 150), y + 250); ctx.lineTo(x + rnd(5, 35), y + 270); ctx.lineTo(x + rnd(18, 40), y + 120); ctx.closePath(); ctx.fillStyle = 'rgba(80,90,140,.42)'; ctx.fill();
-    for (let i = 0; i < 45; i++) { const sx = x + rnd(-80, 80), sy = y + rnd(50, 240); ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,.5)' : 'rgba(70,76,115,.4)'; ctx.lineWidth = rnd(1, 3); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (sx - x) * .22, sy + rnd(18, 55)); ctx.stroke(); }
+    for (let i = 0; i < 520; i++) { const sy = y + Math.pow(rnd(), .8) * 260, sx = x + rnd(-1, 1) * (sy - y) * .55; ctx.strokeStyle = i % 2 ? `rgba(255,252,250,${rnd(.12, .42)})` : `rgba(66,74,112,${rnd(.1, .34)})`; ctx.lineWidth = rnd(.5, 1.7); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (sx - x) * .09 + rnd(-3, 3), sy + rnd(3, 9)); ctx.lineTo(sx + (sx - x) * .18 + rnd(-5, 5), sy + rnd(9, 18)); ctx.stroke(); }
   });
   ctx.restore();
 });
+const roll = (parts, base) => x => parts.reduce((y, [amp, k, ph]) => y + Math.sin(x / TW * TAU * k + ph) * amp, base); // seamless contour
+function under(curve, fill) {
+  ctx.beginPath(); ctx.moveTo(0, TH);
+  for (let x = 0; x <= TW; x += 8) ctx.lineTo(x, curve(x));
+  ctx.lineTo(TW, TH); ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+function grain(n, y0, y1, dark, light) { // fine speckle that breaks up flat colour
+  for (let i = 0; i < n; i++) { ctx.fillStyle = i % 2 ? dark : light; ctx.fillRect(rnd(0, TW), rnd(y0, y1), rnd(.8, 2.4), rnd(.6, 1.6)); }
+}
+function pine(x, y, h, hue, light) {
+  for (let i = 0; i < h * 1.3; i++) {
+    const f = rnd(), w = f * h * .27 + .6, px = x + rnd(-w, w), py = y - h + f * h;
+    ctx.strokeStyle = `hsl(${hue + rnd(-10, 10)},24%,${light + (px < x ? -3 : 7) + rnd(-4, 4)}%)`; ctx.lineWidth = rnd(.7, 1.6);
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (px - x) * .25, py + rnd(1, 3.5)); ctx.stroke();
+  }
+}
+function tree(x, y, r, hue, light) {
+  ellipse(x + r * .5, y + 2, r * 1.2, r * .22, 0, 'rgba(15,20,10,.3)');
+  ctx.strokeStyle = '#3a2d1f'; ctx.lineWidth = Math.max(1, r * .12); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rnd(-2, 2), y - r); ctx.stroke();
+  for (let c = 0; c < 6; c++) foliage(x + rnd(-.65, .65) * r, y - r * 1.25 + rnd(-.5, .5) * r, r * rnd(.35, .6), r * rnd(.3, .5), hue + rnd(-9, 9), 27, light, Math.round(r * 3.4), 2.1);
+}
 const hills = tile(() => {
-  band(440, 34, 2, linear(0, 400, 0, 620, [[0, '#6c8a72'], [1, '#43634a']]));
-  for (let i = 0; i < 260; i++) wrap(rnd(0, TW), x => foliage(x, rnd(450, 520), 22, 13, 128, 24, 29, 26, 4));
-  for (let k = 0; k < 9; k++) { // terraces
-    const base = 515 + k * 22;
-    band(base, 17, 3, `hsl(${k % 2 ? 62 : 84},${44 - k}%,${51 - k * 3}%)`);
-    for (let i = 0; i < 380; i++) { const x = rnd(0, TW), y = base + Math.sin(x / TW * TAU * 3) * 17 + Math.sin(x / TW * TAU * 10) * 6 + rnd(3, 20); ctx.fillStyle = 'rgba(30,60,20,.3)'; ctx.fillRect(x, y, 2, rnd(2, 6)); }
+  // far wooded ridges, paler with distance
+  [[roll([[30, 2, .4], [13, 5, 2], [5, 13, 1]], 428), '#8b9fa8', 190, 53, 5, 11], [roll([[27, 3, 2.6], [12, 7, .3], [4, 17, 3]], 468), '#62796b', 150, 36, 7, 15]].forEach(([c, fill, hue, light, h0, h1]) => {
+    under(c, linear(0, 400, 0, 600, [[0, fill], [1, '#8fa092']]));
+    for (let i = 0; i < 1500; i++) wrap(rnd(0, TW), x => pine(x, c(x) + Math.pow(rnd(), 1.4) * 62 + 3, rnd(h0, h1), hue, light));
+  });
+  // terraced fields: each step has its own contour and a patchwork of plots
+  const crops = [[70, 30, 38], [86, 26, 33], [46, 36, 45], [34, 28, 37], [98, 22, 29], [56, 34, 41]];
+  let base = 506, step = 12;
+  for (let k = 0; k < 11 && base < TH; k++, base += step, step += 2.2) {
+    const c = roll([[13, 2, k * .35], [6 + k * .4, 5, k * .8], [2.5, 11, k * 1.9]], base);
+    ctx.save(); under(c, '#6d6a3c'); ctx.clip();
+    for (let x = 0; x < TW;) {
+      const w = Math.min(rnd(55, 190), TW - x), water = rnd() < .13, [h, s, l] = crops[Math.floor(rnd(0, 5.99))];
+      ctx.fillStyle = water ? linear(0, base - 20, 0, base + 40, [[0, '#cfd6d2'], [1, '#6f8583']]) : `hsl(${h},${s}%,${l + rnd(-3, 3)}%)`;
+      ctx.fillRect(x, base - 40, w + 1, step + 90);
+      for (let r = 3; r < step + 9; r += water ? 6 : 3.4) { // planting rows follow the slope
+        for (let px = x + rnd(0, 4); px < x + w; px += water ? rnd(7, 15) : rnd(2.4, 5)) {
+          ctx.fillStyle = water ? 'rgba(70,100,60,.55)' : rnd() < .5 ? `hsla(${h},${s}%,${l - 15}%,.7)` : `hsla(${h - 6},${s + 8}%,${l + 14}%,.6)`;
+          ctx.fillRect(px, c(px) + r + rnd(-.8, .8), 1.4, rnd(1.2, 3));
+        }
+      }
+      ctx.strokeStyle = 'rgba(78,60,36,.8)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x, c(x)); ctx.lineTo(x + rnd(-10, 10), c(x) + step + 12); ctx.stroke(); // earth bank between plots
+      x += w;
+    }
+    ctx.restore();
+    for (let x = 0; x < TW; x += 3) { // stone and earth wall under the lip of each step
+      ctx.fillStyle = `rgba(${52 + rnd(-14, 20)},${40 + rnd(-10, 14)},26,.82)`; ctx.fillRect(x, c(x) - .5, 3.4, 1.5 + k * .38 + rnd(0, 2));
+      ctx.fillStyle = 'rgba(222,214,150,.55)'; ctx.fillRect(x, c(x) - 2, 3.4, 1.4);
+      if (rnd() < .22) ellipse(x, c(x) - 2, rnd(1.5, 4), rnd(1, 2.6), 0, `hsl(${rnd(75, 110)},26%,${rnd(18, 32)}%)`);
+    }
+    if (k < 7) for (let g = 0; g < 5; g++) { const gx = rnd(0, TW), n = Math.floor(rnd(1, 6)), size = 4 + k * .9; for (let i = 0; i < n; i++) wrap(gx + i * size * 1.5, x => tree(x, c(x) + rnd(0, 4), size * rnd(.7, 1.25), 105, 25)); }
   }
+  grain(5200, 505, TH, 'rgba(25,30,12,.28)', 'rgba(240,226,170,.17)');
 });
+function house(x, y, w) {
+  const h = w * .56, d = w * .4, rise = w * .34;
+  const walls = [['#e4d8c2', '#a89c8c'], ['#bd8a5c', '#83583c'], ['#d6b583', '#977a56'], ['#ece6da', '#aaa59e']][Math.floor(rnd(0, 3.99))];
+  const roofs = [['#8d4a3b', '#5d2e26'], ['#6f7880', '#474e57'], ['#7b5a45', '#4e382b'], ['#9aa6ad', '#68737c']][Math.floor(rnd(0, 3.99))];
+  const quad = (pts, fill) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+  ellipse(x + w * .75, y + 2, w * .95, w * .12, 0, 'rgba(10,14,8,.38)');
+  quad([[x, y], [x, y - h], [x + w, y - h], [x + w, y]], linear(x, y - h, x + w, y, [[0, walls[0]], [1, walls[0]]]));
+  quad([[x + w, y], [x + w, y - h], [x + w + d / 2, y - h - rise * .8], [x + w + d, y - h - d * .22], [x + w + d, y - d * .22]], walls[1]);
+  quad([[x - 4, y - h + 2], [x + d / 2 - 2, y - h - rise], [x + w + d / 2, y - h - rise], [x + w + 3, y - h + 2]], linear(0, y - h - rise, 0, y - h, [[0, roofs[0]], [1, roofs[1]]]));
+  ctx.strokeStyle = 'rgba(20,12,10,.3)'; ctx.lineWidth = .7;
+  for (let i = 1; i < 14; i++) { const f = i / 14; ctx.beginPath(); ctx.moveTo(x - 4 + f * (w + 7), y - h + 2); ctx.lineTo(x + d / 2 - 2 + f * (w + 2), y - h - rise); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(255,226,190,.7)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x + d / 2 - 2, y - h - rise); ctx.lineTo(x + w + d / 2, y - h - rise); ctx.lineTo(x + w + d + 2, y - h - d * .2); ctx.stroke();
+  ctx.fillStyle = 'rgba(30,18,14,.35)'; ctx.fillRect(x, y - h + 2, w, h * .12); // shade beneath the eaves
+  for (const f of [.12, .68]) { ctx.fillStyle = '#5a402e'; ctx.fillRect(x + w * f, y - h * .72, w * .19, h * .32); ctx.fillStyle = rnd() < .35 ? '#f2c477' : '#26272d'; ctx.fillRect(x + w * f + 1.2, y - h * .72 + 1.2, w * .19 - 2.4, h * .32 - 2.4); ctx.fillStyle = '#5a402e'; ctx.fillRect(x + w * (f + .09), y - h * .72, 1, h * .32); }
+  ctx.fillStyle = '#4a3123'; ctx.fillRect(x + w * .41, y - h * .55, w * .17, h * .55);
+  for (let i = 0; i < w * 3; i++) { ctx.fillStyle = i % 2 ? 'rgba(60,40,25,.18)' : 'rgba(255,250,230,.15)'; ctx.fillRect(x + rnd(0, w), y - rnd(0, h * .85), rnd(1, 2.5), 1); }
+}
 const village = tile(() => {
-  for (let i = 0; i < 9; i++) {
-    const x0 = i * TW / 9 + rnd(0, 80), y = rnd(625, 665), w = rnd(52, 80), white = rnd() < .5;
-    wrap(x0, x => {
-      for (let j = 0; j < 3; j++) foliage(x + rnd(-45, w + 45), y + rnd(-5, 25), 36, 28, 112, 34, 23, 100, 6);
-      ctx.fillStyle = white ? '#e9ddca' : '#b97f5c'; ctx.fillRect(x, y, w, 44);
-      ctx.fillStyle = 'rgba(40,25,30,.28)'; ctx.fillRect(x + w * .68, y, w * .32, 44);
-      ctx.beginPath(); ctx.moveTo(x - 10, y + 3); ctx.lineTo(x + w * .22, y - 28); ctx.lineTo(x + w * .82, y - 28); ctx.lineTo(x + w + 10, y + 3); ctx.closePath(); ctx.fillStyle = '#8b3f33'; ctx.fill();
-      ctx.fillStyle = '#4a2f26'; ctx.fillRect(x + w * .14, y + 12, 10, 12); ctx.fillRect(x + w * .42, y + 20, 12, 24); ctx.fillRect(x + w * .76, y + 12, 9, 12);
-    });
-  }
-  for (let i = 0; i < 40; i++) wrap(rnd(0, TW), x => foliage(x, rnd(680, 715), rnd(40, 80), rnd(24, 44), 105, 36, 14, 90, 9));
+  const ground = roll([[9, 3, 1], [4, 8, 2]], 668);
+  for (let i = 0; i < 70; i++) wrap(rnd(0, TW), x => (rnd() < .4 ? pine(x, ground(x) - rnd(0, 14), rnd(24, 58), 135, 18) : tree(x, ground(x) - rnd(0, 10), rnd(10, 20), 100, 22)));
+  for (const cx of [90, 420, 780, 1080, 1420]) // small hamlets
+    for (let i = 0, n = Math.floor(rnd(2, 4.99)); i < n; i++) { const w = rnd(24, 40), y = ground(cx) + rnd(-8, 18), off = i * 44 + rnd(-8, 8); wrap(cx + off, x => house(x, y, w)); }
+  under(x => ground(x) + 17, linear(0, 668, 0, 700, [[0, '#41502a'], [1, '#17220f']]));
+  for (let i = 0; i < 110; i++) wrap(rnd(0, TW), x => tree(x, rnd(692, 712), rnd(9, 23), 96, 17));
+  for (let i = 0; i < 2600; i++) { const x = rnd(0, TW), y = rnd(678, 702); ctx.strokeStyle = `hsl(${rnd(62, 100)},30%,${rnd(13, 36)}%)`; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rnd(-4, 4), y - rnd(4, 14)); ctx.stroke(); }
 });
 
+const zoomOf = () => upright() ? Math.max(W / 760, H * .62 / TH) : Math.max(H / TH, .45);
 function strip(img, offset) {
-  const k = Math.max(H / TH, .55), w = TW * k;
+  const k = zoomOf(), w = TW * k;
   for (let x = ((offset * k) % w + w) % w - w; x < W; x += w) ctx.drawImage(img, x, H - TH * k, w + 1, TH * k);
 }
 function morningSky(colors, sunX, sunY, t) {
@@ -817,6 +897,7 @@ function morningSky(colors, sunX, sunY, t) {
   ctx.globalAlpha = 1;
 }
 function mist(y, h, color) {
+  const part = TH * zoomOf() / H; y = 1 - (1 - y) * part; h *= part; // stays with the scenery
   ctx.fillStyle = linear(0, H * (y - h), 0, H * (y + h), [[0, `rgba(${color},0)`], [.5, `rgba(${color},.55)`], [1, `rgba(${color},0)`]]);
   ctx.fillRect(0, H * (y - h), W, H * h * 2);
 }
@@ -834,7 +915,7 @@ const places = [
   t => { // mountains and villages
     morningSky(['#4e86c4', '#a8cbe4', '#ffe3c4'], .82, .18, t);
     strip(peaksFar, t * 14); mist(.69, .09, '235,232,244');
-    strip(hills, t * 55); mist(.8, .07, '255,236,210'); strip(village, t * 140);
+    strip(hills, t * 55); ctx.globalAlpha = .5; mist(.77, .06, '236,236,232'); ctx.globalAlpha = 1; strip(village, t * 140);
   }
 ];
 
@@ -854,7 +935,7 @@ function journey(t) {
   const m = Math.max(S, .55), flap = Math.sin(t * 10);
   const arrive = seg(u, 0, 2.5), exit = seg(u, 3 * LEG - 2.2, 3 * LEG - .3);
   const x = lerp(W * 1.2, W * .5, arrive) + Math.sin(u * .55) * W * .1 - exit * W * .85;
-  const y = H * .31 + Math.sin(u * 1.25) * H * .055 - exit * H * .07;
+  const y = H * (upright() ? .34 : .31) + Math.sin(u * 1.25) * H * .045 - exit * H * .07;
   envelope(x - 94 * m, y + 26 * m + flap * 3, 110 * m, .2 + Math.sin(t * 4) * .12);
   bird(x, y - flap * 5, 1.2 * m, -1, { male: true, flying: true, flap, tilt: Math.cos(u * 1.25) * .08, beak: .15 });
 }
@@ -877,11 +958,36 @@ const bloom = tile(() => {
     ellipse(x, y, r * .4, r * .3, 0, '#f5c33b');
   }
 });
+const PW = 700, PH = 1400;
+const bloomTall = offscreen(PW, PH, () => {
+  for (const [side, sx] of [[1, 0], [-1, PW]]) {
+    ctx.strokeStyle = '#3d2620'; ctx.lineCap = 'round';
+    const limb = (w, x0, y0, cx, cy, x1, y1) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(sx + side * x0, y0); ctx.quadraticCurveTo(sx + side * cx, cy, sx + side * x1, y1); ctx.stroke(); };
+    limb(36, -14, 1420, 70, 1060, 28, 660); limb(20, 30, 860, 80, 640, 170, 590); limb(14, 36, 1020, 110, 890, 190, 920); limb(15, 28, 680, -5, 520, 80, 420); limb(8, 100, 620, 150, 520, 120, 480);
+    for (const [x, y, rad] of [[20, 640, 100], [95, 575, 88], [190, 585, 66], [40, 450, 92], [125, 425, 62], [10, 770, 80], [180, 915, 64], [60, 900, 62], [15, 1060, 78], [95, 700, 56]])
+      foliage(sx + side * x, y, rad, rad * .72, 345, 78, 79, Math.round(rad * 3.8), 7);
+  }
+  const ground = y => y;
+  ctx.fillStyle = linear(0, 1330, 0, 1400, [[0, '#56703a'], [1, '#1f3218']]);
+  ctx.beginPath(); ctx.moveTo(0, PH); for (let x = 0; x <= PW; x += 14) ctx.lineTo(x, ground(1352 + Math.sin(x / 90) * 9)); ctx.lineTo(PW, PH); ctx.fill();
+  for (let i = 0; i < 800; i++) { const x = rnd(0, PW), y = rnd(1342, 1402), h = rnd(12, 40); ctx.strokeStyle = `hsl(${rnd(75, 110)},40%,${rnd(18, 40)}%)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + rnd(-7, 7), y - h * .6, x + rnd(-13, 13), y - h); ctx.stroke(); }
+  for (let i = 0; i < 130; i++) {
+    const x = rnd(0, PW), y = rnd(1325, 1396), rad = rnd(3.5, 8), hue = [350, 330, 45, 20, 280][i % 5];
+    for (let q = 0; q < 5; q++) ellipse(x + Math.cos(q * TAU / 5) * rad * .8, y + Math.sin(q * TAU / 5) * rad * .5, rad * .75, rad * .5, q * TAU / 5, `hsl(${hue},80%,${68 + q * 3}%)`);
+    ellipse(x, y, rad * .4, rad * .3, 0, '#f5c33b');
+  }
+});
 function paradise(t) {
   sky(.88, t);
-  // stretched to the screen so a tree frames each side
-  const h = Math.min(H, W * 1.15);
-  ctx.drawImage(bloom, 0, H - h, W, h);
+  if (upright()) {
+    const k = Math.max(W / PW, H * .8 / PH);
+    ctx.drawImage(bloomTall, 0, 0, PW / 2, PH, 0, H - PH * k, PW / 2 * k, PH * k);
+    ctx.drawImage(bloomTall, PW / 2, 0, PW / 2, PH, W - PW / 2 * k, H - PH * k, PW / 2 * k, PH * k);
+  } else {
+    const k = Math.max(W / TW, Math.min(H / TH, W / 1050)), half = TW / 2;
+    ctx.drawImage(bloom, 0, 0, half, TH, 0, H - TH * k, half * k, TH * k);
+    ctx.drawImage(bloom, half, 0, half, TH, W - half * k, H - TH * k, half * k, TH * k);
+  }
   for (let i = 0; i < 40; i++) { // falling blossom
     const y = ((i * .137 + t * (.025 + (i % 5) * .006)) % 1.1) - .05;
     ellipse(((i * .618) % 1) * W + Math.sin(t * .9 + i) * 35, y * H, 5, 3, t + i, 'rgba(255,205,218,.85)');
@@ -918,7 +1024,7 @@ function render(t) {
     if (!released) envelope(bx - 78 * m * 1.2, by + 26 * m + flap * 3, 100 * m * 1.1, .2 + Math.sin(t * 4) * .12);
     if (u < 8) bird(bx, by + flap * -5, 1.2 * m, -1, { male: true, flying: true, flap, beak: released ? 0 : .15 });
 
-    const restY = H * .7, big = Math.min(W * .75, H * .42, 440);
+    const restY = H * (upright() ? .58 : .7), big = Math.min(W * (upright() ? .64 : .75), H * .42, 440);
     const gone = seg(t, T.msg, T.msg + .7); // envelope gives way to the letter
     if (released && gone < 1) {
       const relX = lerp(W * 1.15, -W * .25, dropAt / 8) - 94 * m, relY = H * .22 + 26 * m;
@@ -960,11 +1066,13 @@ function render(t) {
 
 function resize() {
   W = innerWidth; H = innerHeight;
-  const d = Math.min(devicePixelRatio || 1, 1.75);
+  const d = Math.min(devicePixelRatio || 1, Math.min(innerWidth, innerHeight) < 600 ? 1.5 : 1.75);
   cv.width = W * d; cv.height = H * d;
   S = Math.min(W / 640, H / 760);
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
+if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+resize();
 
 /* ---------- sunflower pointer (head faces the button) ---------- */
 (function sunflower() {
@@ -986,7 +1094,8 @@ addEventListener('resize', resize); resize();
 let t0 = null, fired = {};
 const once = (k, cond, fn) => { if (cond && !fired[k]) { fired[k] = 1; fn(); } };
 function frame(now) {
-  const t = t0 === null ? 0 : (now - t0) / 1000;
+  requestAnimationFrame(frame); // booked first, so one bad frame can never freeze the story
+  const t = t0 === null ? 0 : Math.max(0, (now - t0) / 1000); // the first frame can be stamped just before the start
   render(t0 === null ? now / 1000 % 1 : t);
   if (t0 !== null) {
     once('musicOff', t > T.nest - 1, () => { stopMusic(); startSong(); });
@@ -998,7 +1107,6 @@ function frame(now) {
     once('rose', t > T.rose && hasVideo, () => { video.classList.add('show'); video.currentTime = 0; video.play().catch(() => {}); });
     once('button', t > T.button, () => $('clickWrap').classList.add('show'));
   }
-  requestAnimationFrame(frame);
 }
 function begin(offset = 0) {
   fired = {}; t0 = performance.now() - offset * 1000;
@@ -1012,16 +1120,17 @@ $('final').classList.add('hidden');
 document.querySelectorAll('.spray').forEach(el => el.appendChild(document.querySelector('.corner svg').cloneNode(true)));
 // browsers only allow sound after a tap
 let unlocked = false;
-addEventListener('pointerdown', () => {
+function unlockSong() { // phones only allow a sound that was first started by a tap
+  if (unlocked || !sounds.song.paused) return;
+  unlocked = true;
+  const a = sounds.song; a.muted = true;
+  a.play().then(() => { if (a.muted) { a.pause(); a.muted = false; } }).catch(() => { a.muted = false; unlocked = false; });
+}
+addEventListener('pointerup', () => {
   const t = (performance.now() - t0) / 1000;
   if ($('soundHint').classList.contains('show')) {
-    unlocked = true;
-    if (t < T.nest - 1) begin(); else startSong();
-  } else if (!unlocked && t < T.nest - 1) { // phones: get the second song ready while we have a tap
-    unlocked = true;
-    const a = sounds.song; a.muted = true;
-    a.play().then(() => { if (a.muted) { a.pause(); a.muted = false; } }).catch(() => { a.muted = false; });
-  }
+    if (t < T.nest - 1) { begin(); unlockSong(); } else startSong();
+  } else if (t < T.nest - 1) unlockSong();
 });
 
 // sound (and the story) only run while this page is on screen
