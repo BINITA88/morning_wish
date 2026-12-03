@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Good Morning, Pratima</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Great+Vibes&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+<video id="roseVideo" src="assets/rose.mp4" muted playsinline preload="auto"></video>
+
+<div id="start">
+  <p class="small">a little something for you</p>
+  <h1>Pratima</h1>
+  <button id="startBtn">Open your morning</button>
+</div>
+
+<div id="message">
+  <h2>Good Morning, Pratima</h2>
+  <p>May your day be as soft as the sunrise<br>and as beautiful as a blooming rose.</p>
+</div>
+
+<div id="clickWrap">
+  <div class="flower-pointer"><canvas id="sunflower" width="260" height="360"></canvas></div>
+  <button id="clickBtn">Click me</button>
+</div>
+
+<div id="final">
+  <div class="card">
+    <h3>Dear Pratima,</h3>
+    <p>I hope this morning brings you a quiet smile,<br>a light heart, and every good thing you wish for.</p>
+    <p class="sign">Have a beautiful day &#10084;</p>
+    <button id="replay">Watch again</button>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
