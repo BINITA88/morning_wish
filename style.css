@@ -6,19 +6,25 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #070b1c; f
   -webkit-mask-image: radial-gradient(closest-side, #000 68%, transparent 100%); mask-image: radial-gradient(closest-side, #000 68%, transparent 100%); }
 #roseVideo.show { opacity: 1; }
 
-#start, #final { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; transition: opacity 1.4s, visibility 1.4s; }
-#start { background: radial-gradient(ellipse at 50% 100%, #4a2a45 0%, #161a3a 45%, #060916 100%); color: #ffe9d2; z-index: 5; }
-#start .small { letter-spacing: .35em; text-transform: uppercase; font-size: 13px; opacity: .7; }
-#start h1 { font: 400 clamp(64px, 14vw, 130px) 'Great Vibes', cursive; margin: 6px 0 30px; text-shadow: 0 0 40px rgba(255,180,120,.55); }
+#final { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; transition: opacity 1.4s, visibility 1.4s; }
 .hidden { opacity: 0 !important; visibility: hidden !important; pointer-events: none; }
 
 button { font: italic 500 21px 'Cormorant Garamond', Georgia, serif; color: #4a1c14; cursor: pointer; border: 1px solid rgba(255,255,255,.7); border-radius: 50px; padding: 14px 38px; background: linear-gradient(135deg, #fff3dc, #ffc98f 55%, #f59a8a); box-shadow: 0 8px 30px rgba(255,150,100,.45); transition: transform .35s, box-shadow .35s; }
 button:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 14px 42px rgba(255,150,100,.7); }
 
-#message { position: fixed; left: 0; right: 0; top: 4vh; text-align: center; padding: 0 14px; color: #fff8ee; pointer-events: none; opacity: 0; transform: translateY(24px) scale(.96); filter: blur(8px); transition: all 2s cubic-bezier(.2,.7,.2,1); }
-#message.show { opacity: 1; transform: none; filter: none; }
-#message h2 { font: 400 clamp(38px, 7vw, 84px)/1.2 'Great Vibes', cursive; text-shadow: 0 2px 6px rgba(90,25,20,.7), 0 0 34px rgba(255,170,110,.9); }
-#message p { font-style: italic; font-size: clamp(16px, 2.4vw, 23px); text-shadow: 0 1px 8px rgba(60,15,20,.9); }
+/* the greeting is written on the letter itself */
+#message { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; perspective: 1200px; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .7s, visibility .7s; }
+#message.show { visibility: visible; opacity: 1; }
+.sheet { width: min(88vw, 580px, 105vh); aspect-ratio: 4 / 3; max-height: 86vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 5%; color: #5a2a24; border-radius: 4px;
+  background:
+    linear-gradient(180deg, transparent 33%, rgba(120,85,45,.16) 33.4%, rgba(255,255,255,.7) 33.8%, transparent 36%, transparent 66%, rgba(120,85,45,.16) 66.4%, rgba(255,255,255,.7) 66.8%, transparent 69%),
+    radial-gradient(ellipse at 50% 40%, #fffdf7 0%, #f8ecd6 70%, #e9d5b4 100%);
+  box-shadow: 0 30px 70px rgba(30,10,15,.55), inset 0 0 0 10px rgba(255,255,255,.25), inset 0 0 0 11px rgba(160,110,60,.35);
+  transform-origin: 50% 100%; transform: translateY(23vh) scale(.28) rotateX(75deg); transition: transform 2.4s cubic-bezier(.2,.75,.2,1); }
+#message.show .sheet { transform: none; }
+#message.show.gone { opacity: 0; visibility: hidden; }
+#message.show.gone .sheet { transform: translateY(-18vh) scale(.75) rotateX(-25deg); }
+.sheet h2 { font: 400 clamp(34px, min(10vw, 9vh), 70px)/1.25 'Great Vibes', cursive; color: #9c2433; margin: 0; }
 
 #clickWrap { position: fixed; left: 50%; bottom: 3.5vh; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity 1.4s, visibility 1.4s; }
 #clickWrap.show { opacity: 1; visibility: visible; }
@@ -33,3 +39,6 @@ button:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 14px 42px 
 .card h3 { font: 400 44px 'Great Vibes', cursive; margin-bottom: 14px; }
 .card p { font-size: 20px; line-height: 1.6; }
 .card .sign { font-style: italic; margin: 16px 0 24px; color: #a3323c; }
+
+#soundHint { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); white-space: nowrap; font-style: italic; font-size: 18px; color: #fff3e0; padding: 8px 20px; border-radius: 30px; background: rgba(20,10,25,.45); border: 1px solid rgba(255,230,200,.35); opacity: 0; visibility: hidden; transition: opacity 1s, visibility 1s; pointer-events: none; }
+#soundHint.show { opacity: 1; visibility: visible; }
