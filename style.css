@@ -109,3 +109,6 @@ html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparen
 }
 /* the music hint sits at the top so it never covers a button */
 #soundHint { top: calc(12px + env(safe-area-inset-top)); bottom: auto; font-size: 16px; }
+
+/* gentle darkening toward the corners */
+#vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 45vmin, rgba(10,5,15,.45) 78vmax); transition: opacity .6s; }
