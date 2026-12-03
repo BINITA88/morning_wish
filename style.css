@@ -15,16 +15,31 @@ button:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 14px 42px 
 /* the greeting is written on the letter itself */
 #message { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; perspective: 1200px; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .7s, visibility .7s; }
 #message.show { visibility: visible; opacity: 1; }
-.sheet { width: min(88vw, 580px, 105vh); aspect-ratio: 4 / 3; max-height: 86vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 5%; color: #5a2a24; border-radius: 4px;
+.sheet { position: relative; width: min(92vw, 640px, 112vh); aspect-ratio: 4 / 3; max-height: 88vh; container-type: inline-size; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border-radius: 10px;
   background:
-    linear-gradient(180deg, transparent 33%, rgba(120,85,45,.16) 33.4%, rgba(255,255,255,.7) 33.8%, transparent 36%, transparent 66%, rgba(120,85,45,.16) 66.4%, rgba(255,255,255,.7) 66.8%, transparent 69%),
-    radial-gradient(ellipse at 50% 40%, #fffdf7 0%, #f8ecd6 70%, #e9d5b4 100%);
-  box-shadow: 0 30px 70px rgba(30,10,15,.55), inset 0 0 0 10px rgba(255,255,255,.25), inset 0 0 0 11px rgba(160,110,60,.35);
+    radial-gradient(circle at 18% 82%, rgba(190,140,80,.13), transparent 35%),
+    radial-gradient(circle at 84% 14%, rgba(235,150,140,.16), transparent 38%),
+    radial-gradient(ellipse at 50% 45%, #fffdf8 0%, #fbf0dc 62%, #ecd6b0 100%);
+  box-shadow: 0 30px 80px rgba(30,10,15,.6), 0 0 60px rgba(255,200,140,.35), inset 0 0 50px rgba(160,105,50,.22);
   transform-origin: 50% 100%; transform: translateY(23vh) scale(.28) rotateX(75deg); transition: transform 2.4s cubic-bezier(.2,.75,.2,1); }
 #message.show .sheet { transform: none; }
 #message.show.gone { opacity: 0; visibility: hidden; }
 #message.show.gone .sheet { transform: translateY(-18vh) scale(.75) rotateX(-25deg); }
-.sheet h2 { font: 400 clamp(34px, min(10vw, 9vh), 70px)/1.25 'Great Vibes', cursive; color: #9c2433; margin: 0; }
+.frame { position: absolute; inset: 3.2cqw; border: 2px solid #b8903f; border-radius: 6px; box-shadow: inset 0 0 0 .8cqw transparent; }
+.frame::after { content: ''; position: absolute; inset: 1.1cqw; border: 1px solid rgba(184,144,63,.65); border-radius: 4px; }
+.corner { position: absolute; width: 31cqw; filter: drop-shadow(0 .6cqw .8cqw rgba(80,25,15,.3)); }
+.corner svg { display: block; width: 100%; }
+.corner.tl { left: 0; top: 0; }
+.corner.br { right: 0; bottom: 0; transform: rotate(180deg); }
+.divider { width: 40cqw; position: relative; }
+.sheet h2 { position: relative; font-weight: 400; font-family: 'Great Vibes', cursive; line-height: 1.3; margin: 1cqw 0 2cqw; }
+.line { display: block; white-space: nowrap; padding: 0 3cqw; background: linear-gradient(180deg, #c8344a 20%, #8d1428 60%, #5e0b1a 90%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 rgba(214,170,90,.55));
+  clip-path: inset(-20% 100% -20% 0); transition: clip-path 2.2s ease-in-out; }
+.line.one { font-size: 11cqw; }
+.line.two { font-size: 12.5cqw; }
+#message.show .line { clip-path: inset(-20% -5% -20% 0); }
+#message.show .line.one { transition-delay: 1.5s; }
+#message.show .line.two { transition-delay: 3.4s; }
 
 #clickWrap { position: fixed; left: 50%; bottom: 3.5vh; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity 1.4s, visibility 1.4s; }
 #clickWrap.show { opacity: 1; visibility: visible; }
