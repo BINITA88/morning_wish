@@ -281,6 +281,18 @@ const bodies = [false, true].map(male => offscreen(520, 368, () => {
   ctx.fillStyle = radial(14, -8, 10, 72, [[0, 'rgba(255,225,190,.12)'], [1, 'rgba(10,10,25,.38)']]); ctx.fillRect(-60, -45, 125, 90);
   ctx.restore();
 }));
+function beakRose(x, y, ang) { // a single red rose, held by its stem
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.lineCap = 'round';
+  ctx.strokeStyle = '#3f6a28'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(-24, 3); ctx.quadraticCurveTo(-4, -3, 17, 0); ctx.stroke();
+  leaf(-8, 0, 19, 2.2, 105, 28); leaf(2, -1, 16, -1.9, 100, 33);
+  ctx.translate(24, 0);
+  for (const a of [2.5, 3.14, 3.8]) leaf(-4, 0, 17, a + .5, 105, 27);
+  for (const [n, d, r, c1, c2] of [[6, 8, 9.5, '#8f0d22', '#d62a44'], [5, 4.5, 8, '#a8122a', '#e8475c'], [4, 2, 5.5, '#7d0a1c', '#d4304a']])
+    for (let i = 0; i < n; i++) { const a = i * TAU / n + d; ellipse(Math.cos(a) * d, Math.sin(a) * d, r, r * .8, a, radial(0, 0, 1, d + r, [[0, c1], [1, c2]])); }
+  ctx.strokeStyle = 'rgba(70,0,14,.75)'; ctx.lineWidth = 1.1;
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(Math.sin(i * 2) * 1.2, Math.cos(i * 2) * 1.2, 1.5 + i * 1.9, i * 1.7, i * 1.7 + 3.9); ctx.stroke(); }
+  ctx.restore();
+}
 // close-up bird, facing right. o: {flying, flap, beak, head, male}
 function bird(x, y, s, dir, o = {}) {
   const male = o.male, back = male ? '#2f5486' : '#6a6f86', crown = male ? '#1f3d6b' : '#565066';
@@ -303,6 +315,7 @@ function bird(x, y, s, dir, o = {}) {
   ctx.save(); ctx.beginPath(); ctx.ellipse(4, -3, 25, 23, 0, 0, TAU); ctx.clip();
   ellipse(10, 17, 25, 17, -.2, radial(12, 14, 2, 26, [[0, male ? '#eea468' : '#e4bd9c'], [.7, male ? '#d4793f' : '#c48f6a'], [1, 'rgba(180,100,60,0)']]));
   ctx.restore();
+  if (o.rose) beakRose(40, 2, -.5);
   ellipse(12, -8, 5.6, 5.6, 0, '#c9b49a'); ellipse(12.4, -8, 4.5, 4.5, 0, '#0b0807'); ellipse(14, -9.8, 1.6, 1.6, 0, '#fff');
   ctx.restore();
 
@@ -383,15 +396,16 @@ function chick(x, y, dir, open, t) {
   ctx.restore();
 }
 
-function caterpillar(x, y, size, t) { // held crosswise in the beak, wriggling
-  if (size < .05) return;
-  for (let i = 0; i < 11; i++) {
-    const f = i / 10 - .35, px = x + (f * 9 + Math.sin(t * 9 + i * .8) * 2.2 * Math.abs(f)) * size, py = y + f * 34 * size;
-    const r = (4.6 - Math.abs(f - .15) * 3) * Math.sqrt(size);
-    ellipse(px, py, r * 1.15, r, 1.2, radial(px - r * .3, py - r * .4, .5, r * 1.4, [[0, '#d7ee7a'], [.6, '#6f9a2c'], [1, '#2f4a12']]));
-  }
-  ellipse(x - 3.2 * size, y - 13 * size, 3.4 * size, 3.4 * size, 0, '#4a2c14');
+function kernel(x, y, r, ang) { // one golden grain with its crease
+  ellipse(x, y, r * 1.5, r, ang, radial(x - r * .4, y - r * .45, r * .1, r * 1.7, [[0, '#fff3bd'], [.45, '#eab84a'], [1, '#8a5712']]));
+  ctx.strokeStyle = 'rgba(105,62,10,.75)'; ctx.lineWidth = r * .18;
+  ctx.beginPath(); ctx.moveTo(x - Math.cos(ang) * r, y - Math.sin(ang) * r); ctx.quadraticCurveTo(x, y + r * .25, x + Math.cos(ang) * r, y + Math.sin(ang) * r); ctx.stroke();
 }
+function dana(x, y, size) { // a beakful of grain
+  if (size < .05) return;
+  [[0, 0, 5, .5], [5.5, -4, 4.2, -.4], [4, 5, 4, 1.2], [-3, 6, 3.4, -.9]].forEach(([dx, dy, r, a]) => kernel(x + dx * size, y + dy * size, r * size, a));
+}
+const heap = Array.from({ length: 34 }, () => { const d = rnd(0, 1); return [rnd(-1, 1) * 30 * (1 - d * .6), -d * 13 + rnd(-2, 3), rnd(2.8, 4.2), rnd(-1.4, 1.4)]; }).sort((a, b) => a[1] - b[1]);
 
 /* ---------- nest, branch, leaves ---------- */
 function leaf(x, y, len, ang, hue, light) {
@@ -478,14 +492,14 @@ function envelope(x, y, w, ang, open = 0) {
   ctx.beginPath(); ctx.moveTo(-w / 2, h / 2); ctx.lineTo(0, 0); ctx.lineTo(w / 2, h / 2); ctx.stroke();
   if (open <= .5) {
     flap();
-    ctx.fillStyle = '#7d1c2a'; ctx.textAlign = 'center'; ctx.font = `${w * .2}px 'Great Vibes', cursive`; ctx.fillText('Pra', 0, h * .42);
+    ctx.fillStyle = '#7d1c2a'; ctx.textAlign = 'center'; ctx.font = `${w * .2}px 'Great Vibes', cursive`; ctx.fillText('Pratima', 0, h * .42);
     heart(0, h * .03, w * .08, '#ff6b76', '#a30d22'); // heart seal
   }
   ctx.restore();
 }
 
 /* ---------- nest scene ---------- */
-const NEST_T = 17;
+const NEST_T = 10;
 let backdrop;
 function paintBackdrop() {
   ctx.fillStyle = linear(0, 0, 0, H, [[0, '#7fa6b4'], [.45, '#e8c9a0'], [.7, '#a89c66'], [1, '#2e3d26']]); ctx.fillRect(0, 0, W, H);
@@ -497,7 +511,7 @@ function paintBackdrop() {
   ctx.fillStyle = radial(W * .82, H * .1, 0, Math.max(W, H) * .8, [[0, 'rgba(255,232,180,.8)'], [1, 'rgba(255,210,150,0)']]); ctx.fillRect(0, 0, W, H);
 }
 function nestScene(t) {
-  const u = t - NEST_T;
+  const u = (t - NEST_T) * 1.25; // a little brisker
   if (!backdrop || backdrop.key !== W + 'x' + H) { backdrop = offscreen(Math.ceil(W / 2), Math.ceil(H / 2), () => { ctx.scale(.5, .5); paintBackdrop(); }); backdrop.key = W + 'x' + H; }
   ctx.drawImage(backdrop, -8, Math.sin(t * .5) * 5 - 8, W + 16, H + 16);
 
@@ -509,37 +523,42 @@ function nestScene(t) {
   ctx.drawImage(treeLayer, -700, -500 + Math.sin(t * .9) * 2);
   ctx.drawImage(nestBack, -350, -120);
 
-  // feeding: she brings a caterpillar, places it in a gaping beak, the chick swallows, she fetches the next
-  const CYCLE = 3.2, active = u < 9.6, fu = Math.max(0, u), n = Math.floor(fu / CYCLE), c = active ? (fu % CYCLE) / CYCLE : 0, target = n % 2;
+  // feeding: she picks up grain, places it in a gaping beak, the chick swallows, she fetches the next
+  const CYCLE = 2.4, active = u < 9.6, fu = Math.max(0, u), n = Math.floor(fu / CYCLE), c = active ? (fu % CYCLE) / CYCLE : 0, target = [0, 2, 1, 3][n % 4]; // four hungry children, each gets a turn
   const reach = active ? seg(c, .08, .42) - seg(c, .66, .84) : 0;
   const give = seg(c, .46, .64);                                  // food passes from her beak to the chick
   const fetch = active ? seg(c, .82, .9) - seg(c, .92, 1) : 0;    // dips her head for more
   const gulp = active ? seg(c, .64, .72) - seg(c, .8, .88) : 0;
-  const chicks = [-48, 14].map((x, i) => {
+  const SIZE = .82, chicks = [-72, -36, 6, 44].map((x, i) => { // every second one sits a little behind
     const mine = active && i === target, beg = .55 + .35 * Math.sin(t * 13 + i * 2);
     let open = .12 + .1 * Math.sin(t * 9 + i * 2);                 // quiet chirping
     if (active && c < .66) open = mine ? lerp(beg, 1, reach) : beg * .8;
     if (mine && c >= .62) open = lerp(1, .04, seg(c, .62, .7));
-    return { x, y: i * 4 - 2 - (mine ? reach * 12 : 0) + (mine ? Math.sin(gulp * Math.PI * 3) * 5 : 0), open };
+    return { x, y: (i % 2 ? 4 : -14) - (mine ? reach * 12 : 0) + (mine ? Math.sin(gulp * Math.PI * 3) * 5 : 0), open };
   });
   const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
   const goal = chicks[target], m = goal.open;
   const [gx, gy] = rot(27, 1, -.15 - m * .5);
-  const gape = [goal.x - (10 + gx), goal.y - m * 7 + Math.sin(t * 3 + goal.x) * 1.2 - 20 + gy];
+  const gape = [goal.x - (10 + gx) * SIZE, goal.y + 30 + (-m * 7 + Math.sin(t * 3 + goal.x) * 1.2 - 20 + gy - 30) * SIZE];
   const tip = (head, tilt) => { const [hx, hy] = rot(47, 0, head); return rot(36 + hx, -34 + hy, tilt).map(v => v * 1.15); };
   const head = lerp(.1, .5, reach) + fetch * .75 + (active ? 0 : .35), tilt = reach * .2 + fetch * .28;
   const full = tip(.5, .2);                                        // beak tip at full reach
   const mx = lerp(-172, gape[0] - full[0] + 3, reach), my = lerp(-40, gape[1] - full[1], reach) - Math.sin(reach * Math.PI) * 14;
-  const drawChick = i => chick(chicks[i].x, chicks[i].y, -1, chicks[i].open, t);
-  const behind = active && target === 1;                          // she reaches past the nearer chick
-  drawChick(behind ? 1 : 0); if (!behind) drawChick(1);
+  const drawChick = i => {
+    const q = chicks[i];
+    ctx.save(); ctx.translate(q.x, q.y + 30); ctx.scale(SIZE, SIZE); ctx.translate(-q.x, -q.y - 30);
+    chick(q.x, q.y, -1, q.open, t); ctx.restore();
+  };
+  const nearer = i => active && i % 2 === 1 && i < target;       // she reaches past the chicks in front
+  heap.forEach(([x, y, size, a]) => kernel(x - 100, y - 6, size, a)); // the grain she is feeding them
+  [0, 2, 1, 3].forEach(i => { if (!nearer(i)) drawChick(i); });
   const holding = active && (c < .5 || c > .9);
   bird(mx, my, 1.15, 1, { head: head + (active ? 0 : Math.sin(t * 1.1) * .05), tilt, beak: holding ? .16 : active && c < .66 ? .45 : 0 });
-  if (behind) drawChick(0);
+  [1, 3].forEach(i => { if (nearer(i)) drawChick(i); });
   if (active && (c > .9 || c < .64)) {
     const [bx, by] = tip(head, tilt), left = 1 - give;
     const px = lerp(mx + bx - 4, gape[0] - 4, give), py = lerp(my + by, gape[1] + 2, give);
-    caterpillar(px, py, 1.25 * left * (c > .9 ? seg(c, .9, .96) : 1), t);
+    dana(px, py, 1.15 * left * (c > .9 ? seg(c, .9, .96) : 1));
   }
 
   // father: perched, hops to the envelope, then flies away with it
@@ -553,11 +572,13 @@ function nestScene(t) {
   ctx.drawImage(nestFront, -350, -120);
   // envelope leans on the front rim so the name stays readable
   if (!flying) envelope(96, 62, 112, -.12 - dip * .05);
+  const picked = u >= 11.7; // he bends down and takes the rose
+  if (!picked) beakRose(66, 38, 3.5);
   if (flying) {
     envelope(ex, ey + 6, 100, .15 + Math.sin(t * 5) * .08);
-    bird(fx, fy, 1.15, -1, { male: true, flying: true, flap: Math.sin(t * 11), tilt: -.35, beak: .15 });
+    bird(fx, fy, 1.15, -1, { rose: true, male: true, flying: true, flap: Math.sin(t * 11), tilt: -.35, beak: .15 });
   } else {
-    bird(fx, fy, 1.18, -1, { male: true, flying: hop > .02 && hop < .98, flap: Math.sin(t * 16), tilt: dip * .5, head: dip * .5 + Math.sin(t * 1.3) * .05 });
+    bird(fx, fy, 1.18, -1, { rose: picked, male: true, flying: hop > .02 && hop < .98, flap: Math.sin(t * 16), tilt: dip * .5, head: dip * .5 + Math.sin(t * 1.3) * .05 });
   }
   ctx.restore();
 }
@@ -730,14 +751,14 @@ const glow = (() => {
 })();
 
 function rose(t, age) {
-  const unit = Math.min(H * .76 / 3.35, W / 2.5);
+  const unit = Math.min(H * .68 / 3.35, W / 2.5); // leaves room for the words below
   const cx = W / 2, cy = H * .05 + unit * 1.55; // screen position of the flower base
   const yaw = Math.sin(age * .32) * .85, pitch = .3 + Math.sin(age * .23) * .04;
   const cs = Math.cos(yaw), sn = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
   const size = unit * .031;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  ellipse(cx, cy - unit * .5, unit * 1.7, unit * 1.5, 0, radial(cx, cy - unit * .5, 0, unit * 1.6, [[0, `rgba(150,0,30,${.16 * seg(age, 2, 7)})`], [1, 'rgba(120,0,20,0)']]));
+  ellipse(cx, cy - unit * .5, unit * 1.7, unit * 1.5, 0, radial(cx, cy - unit * .5, 0, unit * 1.6, [[0, `rgba(150,0,30,${.16 * seg(age, .5, 2.5)})`], [1, 'rgba(120,0,20,0)']]));
   const skip = Math.min(W, H) < 600 ? 3 : 0; // fewer particles on phones
   const fast = glow && glow.ok();
   const dot = (k, x, y, s, a) => { if (fast) glow.add(x + s / 2, y + s / 2, s, a, k); else { ctx.globalAlpha = a; ctx.drawImage(dots[k], x, y, s, s); } };
@@ -745,8 +766,8 @@ function rose(t, age) {
   for (const q of rosePts) {
     if (skip && ++index % skip === 0) continue;
     // particles gather from the dark, stem first and petals last
-    const g = ease(clamp((age - q.d * 3.6) / 3.2));
-    if (age < q.d * 1.2) continue;
+    const g = ease(clamp((age + .35 - q.d * 1.1) / 1.5));
+    if (age + .35 < q.d * .5) continue;
     const shimmer = Math.sin(t * 1.7 + q.p) * .006;
     const x = lerp(q.sx, q.x + shimmer, g), y = lerp(q.sy, q.y + shimmer, g), z = lerp(q.sz, q.z, g);
     const rx = x * cs - z * sn, rz = x * sn + z * cs;
@@ -759,19 +780,19 @@ function rose(t, age) {
     const [a, d, r, p, h] = dust[i];
     const x = ((h + Math.sin(t * .1 + p) * .02) * W), y = (((d * 7.3 + p - t * .012 * r / 3) % 1 + 1) % 1) * H;
     const s = r * (i % 11 ? 1.5 : 3.5);
-    dot(i % 4 ? 1 : 0, x, y, s, seg(age, 0, 3) * (.2 + .3 * Math.abs(Math.sin(t + a))));
+    dot(i % 4 ? 1 : 0, x, y, s, seg(age, 0, 1) * (.2 + .3 * Math.abs(Math.sin(t + a))));
   }
   if (fast) glow.paint();
   ctx.restore();
 }
 
-/* ---------- the journey: jungle, city, mountain villages, then a blossom lakeside ---------- */
+/* ---------- the journey: jungle, mountain villages, then a blossom lakeside ---------- */
 const TW = 1600, TH = 700;
 // the scenery is painted ahead of time (tools/scenery-source.js), so phones only have to show it
 const scenery = name => { const img = new Image(); img.src = `assets/scenery/${name}.webp`; img.decode().then(() => warm(img)).catch(() => {}); return img; };
 const warm = img => ctx.drawImage(img, 0, 0, 1, 1); // hand it to the graphics chip now, not mid-story
-const [jungleFar, jungleMid, jungleNear, cityFar, cityMid, cityNear, peaksFar, hills, village, bloom, bloomTall] =
-  ['jungleFar', 'jungleMid', 'jungleNear', 'cityFar', 'cityMid', 'cityNear', 'peaksFar', 'hills', 'village', 'bloom', 'bloomTall'].map(scenery);
+const [jungleFar, jungleMid, jungleNear, peaksFar, hills, village, bloom, bloomTall] =
+  ['jungleFar', 'jungleMid', 'jungleNear', 'peaksFar', 'garden', 'village', 'bloom', 'bloomTall'].map(scenery);
 const PW = 700, PH = 1400; // size of the upright blossom picture
 
 const zoomOf = () => upright() ? Math.max(W / 760, H * .62 / TH) : Math.max(H / TH, .45);
@@ -798,11 +819,6 @@ const places = [
     strip(jungleFar, t * 22); mist(.68, .14, '220,236,214');
     strip(jungleMid, t * 75); mist(.88, .1, '205,225,200'); strip(jungleNear, t * 190);
   },
-  t => { // city
-    morningSky(['#4f6ca8', '#c796ad', '#ffcb94'], .74, .4, t);
-    strip(cityFar, t * 18); mist(.74, .15, '255,205,180');
-    strip(cityMid, t * 60); mist(.9, .1, '235,180,170'); strip(cityNear, t * 150);
-  },
   t => { // mountains and villages
     morningSky(['#4e86c4', '#a8cbe4', '#ffe3c4'], .82, .18, t);
     strip(peaksFar, t * 14); mist(.69, .09, '235,232,244');
@@ -810,7 +826,7 @@ const places = [
   }
 ];
 
-const LEG = 7; // seconds over each place
+const LEG = 6; // seconds over each place
 let buffer;
 function faded(alpha, draw) { // draws a whole scene at the given strength, for smooth changes
   if (alpha >= 1) return draw();
@@ -820,15 +836,15 @@ function faded(alpha, draw) { // draws a whole scene at the given strength, for 
   ctx.globalAlpha = clamp(alpha); ctx.drawImage(buffer, 0, 0, W, H); ctx.globalAlpha = 1;
 }
 function journey(t) {
-  const u = Math.max(0, t - T.travel), i = Math.min(2, Math.floor(u / LEG)), left = (i + 1) * LEG - u;
+  const u = Math.max(0, t - T.travel), i = Math.min(places.length - 1, Math.floor(u / LEG)), left = (i + 1) * LEG - u;
   places[i](t);
-  if (i < 2 && left < 1) faded(1 - left, () => places[i + 1](t));
+  if (i < places.length - 1 && left < 1) faded(1 - left, () => places[i + 1](t));
   const m = Math.max(S, .55), flap = Math.sin(t * 10);
-  const arrive = seg(u, 0, 2.5), exit = seg(u, 3 * LEG - 2.2, 3 * LEG - .3);
+  const arrive = seg(u, 0, 2.5), exit = seg(u, places.length * LEG - 2.2, places.length * LEG - .3);
   const x = lerp(W * 1.2, W * .5, arrive) + Math.sin(u * .55) * W * .1 - exit * W * .85;
   const y = H * (upright() ? .34 : .31) + Math.sin(u * 1.25) * H * .045 - exit * H * .07;
   envelope(x - 94 * m, y + 26 * m + flap * 3, 110 * m, .2 + Math.sin(t * 4) * .12);
-  bird(x, y - flap * 5, 1.2 * m, -1, { male: true, flying: true, flap, tilt: Math.cos(u * 1.25) * .08, beak: .15 });
+  bird(x, y - flap * 5, 1.2 * m, -1, { rose: true, male: true, flying: true, flap, tilt: Math.cos(u * 1.25) * .08, beak: .15 });
 }
 
 function paradise(t) {
@@ -849,8 +865,10 @@ function paradise(t) {
 }
 
 /* ---------- timeline (seconds) ---------- */
-const T = { nest: NEST_T, travel: 34, drop: 55, land: 63.5, open: 64.4 }; // the envelope opens by itself just after landing
-Object.assign(T, { msg: T.open + 1.7, gone: T.open + 13.5, rose: T.open + 15, button: T.open + 24 });
+const T = { nest: NEST_T, travel: NEST_T + 13.6 };
+Object.assign(T, { drop: T.travel + 12, land: T.travel + 20.5, open: T.travel + 21.4 }); // the envelope opens by itself just after landing
+Object.assign(T, { msg: T.open + 1.7, gone: T.open + 10, rose: T.open + 10.3, button: T.open + 14.5 });
+const START = 1.5; // the still dawn shown before the tap; the story carries on from this very picture
 const video = $('roseVideo');
 let hasVideo = false;
 video.addEventListener('loadeddata', () => hasVideo = true);
@@ -858,14 +876,14 @@ video.addEventListener('loadeddata', () => hasVideo = true);
 function render(t) {
   ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
   if (t < T.nest + .8) {
-    sky(seg(t, .5, 13), t);
+    sky(seg(t, 0, 7.5), t);
     boat(t);
     const m = Math.max(S, .55);
     flock.forEach(b => {
-      const x = -250 * m + (t - 6) * W * .125 + b.dx * m, y = H * .3 + b.dy * m - (t - 6) * H * .008 + Math.sin(t * 1.2 + b.p) * 9;
-      if (t > 5) farBird(x, y, b.s * m, t * b.v + b.p, 'rgba(32,22,38,.92)');
+      const x = -250 * m + (t - 3) * W * .19 + b.dx * m, y = H * .3 + b.dy * m - (t - 3) * H * .012 + Math.sin(t * 1.2 + b.p) * 9;
+      if (t > 2.5) farBird(x, y, b.s * m, t * b.v + b.p, 'rgba(32,22,38,.92)');
     });
-    if (t > 9) for (let i = 0; i < 3; i++) farBird(W * 1.1 - (t - 9 - i * .6) * W * .15, H * (.17 + i * .06), (34 - i * 5) * m, t * (6 + i) + i, 'rgba(28,18,32,.95)');
+    if (t > 5) for (let i = 0; i < 3; i++) farBird(W * 1.1 - (t - 5 - i * .5) * W * .23, H * (.17 + i * .06), (34 - i * 5) * m, t * (6 + i) + i, 'rgba(28,18,32,.95)');
   }
   if (t >= T.nest - .8 && t < T.travel) faded(seg(t, T.nest - .8, T.nest + .8), () => nestScene(t));
   if (t >= T.travel - .8 && t < T.drop) faded(seg(t, T.travel - .8, T.travel), () => journey(t));
@@ -876,7 +894,7 @@ function render(t) {
     const bx = lerp(W * 1.15, -W * .25, clamp(u / 8)), by = H * .22 + Math.sin(u * 1.6) * 14;
     const dropAt = 3.4, released = u > dropAt, flap = Math.sin(t * 10);
     if (!released) envelope(bx - 78 * m * 1.2, by + 26 * m + flap * 3, 100 * m * 1.1, .2 + Math.sin(t * 4) * .12);
-    if (u < 8) bird(bx, by + flap * -5, 1.2 * m, -1, { male: true, flying: true, flap, beak: released ? 0 : .15 });
+    if (u < 8) bird(bx, by + flap * -5, 1.2 * m, -1, { rose: true, male: true, flying: true, flap, beak: released ? 0 : .15 });
 
     const restY = H * (upright() ? .58 : .7), big = Math.min(W * (upright() ? .64 : .75), H * .42, 440);
     const gone = seg(t, T.msg, T.msg + .7); // envelope gives way to the letter
@@ -908,7 +926,7 @@ function render(t) {
       rain(t, seg(burst, 2, 6));
       butterflies(t, burst);
     }
-    const night = seg(t, T.gone, T.rose); // everything fades to black for the rose
+    const night = seg(t, T.gone - .3, T.rose + .5); // everything fades to black for the rose
     if (night > 0) { ctx.fillStyle = `rgba(0,0,0,${night})`; ctx.fillRect(0, 0, W, H); }
     if (t > T.rose && !hasVideo) rose(t, t - T.rose);
   }
@@ -955,8 +973,8 @@ const once = (k, cond, fn) => { if (cond && !fired[k]) { fired[k] = 1; fn(); } }
 function frame(now) {
   requestAnimationFrame(frame); // booked first, so one bad frame can never freeze the story
   const t = t0 === null ? 0 : Math.max(0, (now - t0) / 1000); // the first frame can be stamped just before the start
-  const covered = $('final').classList.contains('covering'); // the letter hides the scene: let it rest
-  if (!covered) { pace(now); render(t0 === null ? now / 1000 % 1 : t); }
+  const covered = !!document.querySelector('.covering'); // a letter hides the scene: let it rest
+  if (!covered) { if (t0 !== null) pace(now); render(t0 === null ? START : t); }
   if (t0 !== null) {
     once('musicOff', t > T.nest - 1, () => { stopMusic(); startSong(); });
     once('birds', t > T.nest, () => quietly('birds'));
@@ -965,13 +983,14 @@ function frame(now) {
     once('msg', t > T.msg, () => $('message').classList.add('show'));
     once('letterGone', t > T.gone, () => $('message').classList.add('gone'));
     once('rose', t > T.rose && hasVideo, () => { video.classList.add('show'); video.currentTime = 0; video.play().catch(() => {}); });
+    once('gift', t > T.rose + 2, () => $('gift').classList.add('show'));
     once('button', t > T.button, () => $('clickWrap').classList.add('show'));
   }
 }
 function begin(offset = 0) {
+  $('soundHint').innerHTML = '&#9834; Tap anywhere for music';
   fired = {}; t0 = performance.now() - offset * 1000;
-  clearTimeout(cover); $('final').classList.remove('covering'); $('final').classList.add('hidden');
-  $('message').classList.remove('show', 'gone'); $('clickWrap').classList.remove('show'); video.classList.remove('show'); video.pause();
+  $('message').classList.remove('show', 'gone'); $('gift').classList.remove('show'); closePages(); $('clickWrap').classList.remove('show'); video.classList.remove('show'); video.pause();
   sounds.birds.pause(); sounds.music.pause(); sounds.song.pause(); clearInterval(fadeIn);
   if (offset < T.nest - 1) startMusic();
 }
@@ -986,12 +1005,17 @@ function unlockSong() { // phones only allow a sound that was first started by a
   const a = sounds.song; a.muted = true;
   a.play().then(() => { if (a.muted) { a.pause(); a.muted = false; } }).catch(() => { a.muted = false; unlocked = false; });
 }
+function start() {
+  $('soundHint').classList.remove('show', 'start');
+  begin(START); unlockSong();
+}
 addEventListener('pointerup', () => {
-  const t = (performance.now() - t0) / 1000;
-  if ($('soundHint').classList.contains('show')) {
-    if (t < T.nest - 1) { begin(); unlockSong(); } else startSong();
-  } else if (t < T.nest - 1) unlockSong();
+  if (t0 === null) return start();
+  if ($('soundHint').classList.contains('show')) { // sound was blocked: switch it on without restarting
+    if ((performance.now() - t0) / 1000 < T.nest - 1) { startMusic(); unlockSong(); } else startSong();
+  }
 });
+addEventListener('keydown', e => { if (t0 === null && (e.key === 'Enter' || e.key === ' ')) start(); });
 
 // sound (and the story) only run while this page is on screen
 let away = null;
@@ -1002,7 +1026,7 @@ function leave() {
 }
 function comeBack() {
   if (!away || document.hidden) return;
-  t0 += performance.now() - away.at;
+  if (t0 !== null) t0 += performance.now() - away.at;
   away.playing.forEach(a => a.play().catch(() => {}));
   if (video.classList.contains('show') && !video.ended) video.play().catch(() => {});
   away = null;
@@ -1012,12 +1036,67 @@ addEventListener('pagehide', leave);
 addEventListener('pageshow', comeBack);
 // nothing may start playing while the page is in the background
 Object.values(sounds).forEach(a => a.addEventListener('playing', () => { if (document.hidden) { if (away && !away.playing.includes(a)) away.playing.push(a); a.pause(); } }));
-let cover;
-$('clickBtn').onclick = () => { $('final').classList.remove('hidden'); cover = setTimeout(() => $('final').classList.add('covering'), 1500); quietly('magic'); };
-$('replay').onclick = () => begin();
+/* the letter is written by pen, word after word */
+const words = (function split(node, found) {
+  [...node.childNodes].forEach(child => {
+    if (child.nodeType === 3) {
+      const bits = child.textContent.split(/(\s+)/).map(text => {
+        if (!text.trim()) return document.createTextNode(text);
+        const w = document.createElement('span'); w.className = 'ink'; w.textContent = text; found.push(w); return w;
+      });
+      child.replaceWith(...bits);
+    } else if (child.tagName === 'SPAN') { child.classList.add('ink'); found.push(child); }
+    else split(child, found);
+  });
+  return found;
+})(document.querySelector('#final .words'), []);
+let writing = 0;
+function unwrite() {
+  cancelAnimationFrame(writing); $('pen').classList.remove('show'); $('final').classList.remove('written');
+  words.forEach(w => { w.style.visibility = 'hidden'; w.style.clipPath = ''; });
+}
+function write() {
+  unwrite(); $('final').scrollTop = 0;
+  const card = document.querySelector('#final .card');
+  let i = 0, done = 0, rest = 1.7, last = performance.now(); // wait for the paper to settle
+  (function stroke(now) {
+    const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+    if (rest > 0) rest -= dt;
+    else {
+      const w = words[i];
+      let box = w.getBoundingClientRect();
+      if (box.bottom > innerHeight - 30) { $('final').scrollTop += box.bottom - innerHeight * .6; box = w.getBoundingClientRect(); } // follow the pen
+      done = Math.min(1, done + dt * card.offsetWidth * .95 / Math.max(box.width, 12));
+      w.style.visibility = 'visible'; w.style.clipPath = `inset(-40% ${(1 - done) * 100}% -40% -6px)`;
+      const scratch = Math.sin(now / 38); // the little up and down of handwriting
+      $('pen').style.transform = `translate(${box.left + box.width * done}px, ${box.top + box.height * (.62 + scratch * .13)}px) rotate(${scratch * 3}deg)`;
+      $('pen').classList.add('show');
+      if (done >= 1) {
+        w.style.clipPath = 'none'; done = 0; i++;
+        if (i === words.length) { $('pen').classList.remove('show'); $('final').classList.add('written'); return; }
+        const newLine = words[i].getBoundingClientRect().top > box.top + box.height * .6;
+        rest = newLine ? .16 : /[,।]$/.test(w.textContent) ? .2 : .07;
+      }
+    }
+    writing = requestAnimationFrame(stroke);
+  })(last);
+}
+unwrite();
+let turning = [];
+function closePages() {
+  turning.forEach(clearTimeout); turning = []; unwrite();
+  for (const id of ['sorry', 'final']) $(id).classList.add('hidden'), $(id).classList.remove('covering');
+}
+function openPage(id) {
+  closePages(); $('gift').classList.remove('show'); $('clickWrap').classList.remove('show'); $(id).classList.remove('hidden');
+  turning.push(setTimeout(() => $(id).classList.add('covering'), 1500));
+}
+$('clickBtn').onclick = () => { openPage('sorry'); quietly('magic'); turning.push(setTimeout(() => { openPage('final'); write(); }, 7000)); };
+$('replay').onclick = () => begin(START);
 
 const jump = parseFloat(new URLSearchParams(location.search).get('t')); // preview: index.html?t=45
-begin(isNaN(jump) ? 0 : jump); // the sunrise starts as soon as the page opens
+if (isNaN(jump)) { const hint = $('soundHint'); hint.innerHTML = '&#9654;&ensp;Tap to play with music'; hint.classList.add('show', 'start'); }
+else begin(jump); // preview
 if (document.hidden) leave();
 [treeLayer, nestBack, nestFront].forEach(warm); // painted over by the first frame
 requestAnimationFrame(frame);

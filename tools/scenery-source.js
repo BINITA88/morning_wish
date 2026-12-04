@@ -130,34 +130,25 @@ const hills = tile(() => {
     under(c, linear(0, 400, 0, 600, [[0, fill], [1, '#8fa092']]));
     for (let i = 0; i < 1500; i++) wrap(rnd(0, TW), x => pine(x, c(x) + Math.pow(rnd(), 1.4) * 62 + 3, rnd(h0, h1), hue, light));
   });
-  // terraced fields: each step has its own contour and a patchwork of plots
-  const crops = [[70, 30, 38], [86, 26, 33], [46, 36, 45], [34, 28, 37], [98, 22, 29], [56, 34, 41]];
-  let base = 506, step = 12;
-  for (let k = 0; k < 11 && base < TH; k++, base += step, step += 2.2) {
-    const c = roll([[13, 2, k * .35], [6 + k * .4, 5, k * .8], [2.5, 11, k * 1.9]], base);
-    ctx.save(); under(c, '#6d6a3c'); ctx.clip();
-    for (let x = 0; x < TW;) {
-      const w = Math.min(rnd(55, 190), TW - x), water = rnd() < .13, [h, s, l] = crops[Math.floor(rnd(0, 5.99))];
-      ctx.fillStyle = water ? linear(0, base - 20, 0, base + 40, [[0, '#cfd6d2'], [1, '#6f8583']]) : `hsl(${h},${s}%,${l + rnd(-3, 3)}%)`;
-      ctx.fillRect(x, base - 40, w + 1, step + 90);
-      for (let r = 3; r < step + 9; r += water ? 6 : 3.4) { // planting rows follow the slope
-        for (let px = x + rnd(0, 4); px < x + w; px += water ? rnd(7, 15) : rnd(2.4, 5)) {
-          ctx.fillStyle = water ? 'rgba(70,100,60,.55)' : rnd() < .5 ? `hsla(${h},${s}%,${l - 15}%,.7)` : `hsla(${h - 6},${s + 8}%,${l + 14}%,.6)`;
-          ctx.fillRect(px, c(px) + r + rnd(-.8, .8), 1.4, rnd(1.2, 3));
-        }
+  // a green garden: soft rolling lawns, rounded shrubs and shady trees
+  let base = 506;
+  for (let k = 0; k < 6; k++, base += 24 + k * 4) {
+    const c = roll([[15, 2, k * 1.7], [7, 3, k * 2.9], [2.5, 7, k]], base), l = 47 - k * 4.4, hue = 94 + (k % 2) * 9;
+    under(c, linear(0, base - 18, 0, base + 75, [[0, `hsl(${hue},40%,${l + 7}%)`], [.4, `hsl(${hue + 6},40%,${l}%)`], [1, `hsl(${hue + 12},42%,${l - 9}%)`]]));
+    for (let n = 0; n < 2100; n++) { // grass
+      const x = rnd(0, TW), y = c(x) + rnd(2, 62), h = rnd(1.5, 3.5) + k * .7;
+      ctx.strokeStyle = `hsla(${hue + rnd(-14, 14)},${rnd(36, 52)}%,${l + rnd(-12, 16)}%,.75)`; ctx.lineWidth = .8 + k * .08;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rnd(-1.6, 1.6), y - h); ctx.stroke();
+    }
+    for (let g = 0; g < 9; g++) { // clusters of shrubs and trees
+      const gx = rnd(0, TW), count = Math.floor(rnd(2, 5.99)), size = 5 + k * 1.7;
+      for (let n = 0; n < count; n++) {
+        const at = gx + n * size * rnd(1.2, 1.9), drop = rnd(1, 9);
+        if (g % 3 === 0) wrap(at, x => tree(x, c(x) + drop, size * rnd(.8, 1.3), 108, l - 13));
+        else wrap(at, x => { const y = c(x) + drop + 5; ellipse(x + size * .3, y + size * .35, size, size * .22, 0, 'rgba(12,30,10,.28)'); foliage(x, y, size * .95, size * .55, hue + 10, 42, l - 9, Math.round(size * 9), 1.5 + k * .2); });
       }
-      ctx.strokeStyle = 'rgba(78,60,36,.8)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x, c(x)); ctx.lineTo(x + rnd(-10, 10), c(x) + step + 12); ctx.stroke(); // earth bank between plots
-      x += w;
     }
-    ctx.restore();
-    for (let x = 0; x < TW; x += 3) { // stone and earth wall under the lip of each step
-      ctx.fillStyle = `rgba(${52 + rnd(-14, 20)},${40 + rnd(-10, 14)},26,.82)`; ctx.fillRect(x, c(x) - .5, 3.4, 1.5 + k * .38 + rnd(0, 2));
-      ctx.fillStyle = 'rgba(222,214,150,.55)'; ctx.fillRect(x, c(x) - 2, 3.4, 1.4);
-      if (rnd() < .22) ellipse(x, c(x) - 2, rnd(1.5, 4), rnd(1, 2.6), 0, `hsl(${rnd(75, 110)},26%,${rnd(18, 32)}%)`);
-    }
-    if (k < 7) for (let g = 0; g < 5; g++) { const gx = rnd(0, TW), n = Math.floor(rnd(1, 6)), size = 4 + k * .9; for (let i = 0; i < n; i++) wrap(gx + i * size * 1.5, x => tree(x, c(x) + rnd(0, 4), size * rnd(.7, 1.25), 105, 25)); }
   }
-  grain(5200, 505, TH, 'rgba(25,30,12,.28)', 'rgba(240,226,170,.17)');
 });
 function house(x, y, w) {
   const h = w * .56, d = w * .4, rise = w * .34;
