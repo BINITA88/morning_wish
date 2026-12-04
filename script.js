@@ -1075,11 +1075,11 @@ function write() {
       let m = measure(list);
       if (m.y > innerHeight - 40) { $('final').scrollTop += Math.min(m.y - innerHeight * .55, dt * 600); m = measure(list); } // follow the hand
       if (from && move < 1) { // lift and glide to the start of the next line
-        move = Math.min(1, move + dt / .24);
+        move = Math.min(1, move + dt / .45);
         const e = ease(move);
         place(lerp(from[0], m.left, e), lerp(from[1], m.y, e) - Math.sin(e * Math.PI) * m.h * .7);
       } else {
-        along = Math.min(1, along + dt * card.offsetWidth * 1.35 / Math.max(m.right - m.left, 40));
+        along = Math.min(1, along + dt * card.offsetWidth * .5 / Math.max(m.right - m.left, 40));
         const x = lerp(m.left, m.right, along);
         list.forEach(w => {
           const box = w.getBoundingClientRect(), shown = clamp((x - box.left) / box.width);
