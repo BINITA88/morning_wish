@@ -191,3 +191,9 @@ html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparen
 #gift { top: 73.5%; bottom: auto; font-size: clamp(19px, 3.7vmin, 36px); line-height: 1.4; padding: 0 8px; }
 #gift span { display: block; text-wrap: balance; }
 @media (max-height: 500px) { #gift { top: 70%; bottom: auto; font-size: 15px; line-height: 1.25; } }
+
+/* the bouquet leans out from the lower left edge; the seal moves to the middle; corner roses in full colour */
+#final .bouquet { left: -4cqw; bottom: -7cqw; width: 43cqw; transform: rotate(-17deg); }
+#final .seal { left: 47cqw; bottom: 5cqw; }
+#final .spray { filter: drop-shadow(.4cqw 1cqw 1cqw rgba(70,25,15,.4)); }
+#final .spray.bottom { width: 33cqw; }

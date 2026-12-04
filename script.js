@@ -1097,19 +1097,31 @@ function write() {
 }
 unwrite();
 
-/* a rose bouquet tied at the foot of the letter, made from the same hand-drawn roses */
+/* a bouquet of many-coloured roses at the lower left edge, made from the same hand-drawn roses */
 const letter = document.querySelector('#final .card');
 (function bouquet() {
   const rose = document.querySelector('.corner svg g[transform^="translate(44 45)"]').innerHTML;
   const leaf = (x, y, turn, s) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})"><path d="M0 0C10 -16 34 -15 48 0C34 15 10 16 0 0Z" fill="url(#lf)"/><path d="M2 0H43M14 0L22 -7M14 0L22 7M26 0L33 -6M26 0L33 6" stroke="#cfe0a8" stroke-width=".7" fill="none"/></g>`;
+  const tints = {
+    red: ['#5c0713', '#b41830', '#e4566a', '#6e0a18', '#f08290', '#f3a0a8'],
+    yellow: ['#b86a00', '#f2b705', '#ffe36e', '#cf8200', '#fff0a0', '#fff6c4'],
+    pink: ['#a8295f', '#ee6c9f', '#ffc1d8', '#bd3a72', '#ffd9e8', '#ffeaf2'],
+    peach: ['#b0432a', '#f58a5c', '#ffcfae', '#c45433', '#ffe0c8', '#ffeee0'],
+    white: ['#d9b98c', '#f6ead6', '#ffffff', '#e6c9a0', '#ffffff', '#cdb089']
+  };
+  const glow = (id, c) => `<radialGradient id="${id}" cx="0" cy="0" r="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${c[0]}"/><stop offset=".68" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient>`;
+  const paints = Object.entries(tints).map(([n, c]) => glow('b1' + n, c) + glow('b2' + n, [c[3], c[1], c[4]])).join('');
+  const bloom = n => rose.split('url(#p1)').join(`url(#b1${n})`).split('url(#p2)').join(`url(#b2${n})`).split('#f3a0a8').join(tints[n][5]).split('#5c0713').join(tints[n][0]);
+  const colours = ['yellow', 'pink', 'red', 'white', 'peach', 'red', 'yellow', 'pink', 'white', 'red'];
   const heads = [[150, 40, .95], [104, 56, .9], [197, 55, .9], [70, 94, .85], [231, 93, .85], [127, 90, 1], [177, 92, 1], [103, 124, .8], [199, 123, .8], [151, 126, 1.12]];
   const leaves = [[92, 98, 196, 1.2], [82, 70, 222, 1], [122, 52, 252, 1], [180, 48, 290, 1], [216, 74, 322, 1], [214, 100, -12, 1.2], [96, 128, 164, 1], [206, 130, 14, 1]];
   const buds = [[48, 70], [66, 48], [128, 17], [178, 15], [237, 52], [256, 72], [46, 118], [254, 118]];
   letter.insertAdjacentHTML('beforeend', `<svg class="bouquet" viewBox="0 0 300 260" aria-hidden="true">
+<defs>${paints}</defs>
 <path d="M38 92L150 252L262 92Q206 128 150 108Q94 128 38 92Z" fill="#e3c9a0" stroke="#a9844f" stroke-width="1.2"/>
 ${leaves.map(l => leaf(...l)).join('')}
 ${buds.map(([x, y]) => `<path d="M150 150Q${(x + 150) / 2} ${y + 20} ${x} ${y}" stroke="#55703a" stroke-width="1.4" fill="none"/><circle cx="${x}" cy="${y}" r="4.5" fill="#fff6ea"/><circle cx="${x + 7}" cy="${y + 6}" r="3.2" fill="#fff6ea"/>`).join('')}
-${heads.map(([x, y, s], i) => `<g transform="translate(${x} ${y}) rotate(${i * 47}) scale(${s})">${rose}</g>`).join('')}
+${heads.map(([x, y, s], i) => `<g transform="translate(${x} ${y}) rotate(${i * 47}) scale(${s})">${bloom(colours[i])}</g>`).join('')}
 <path d="M54 112Q104 148 163 138L150 252Z" fill="#f3e2c2" stroke="#a9844f" stroke-width="1.2"/>
 <path d="M246 112Q198 150 128 150L150 252Z" fill="#ead3ac" stroke="#a9844f" stroke-width="1.2"/>
 <g fill="#a3162c" stroke="#5c0713" stroke-width="1.2" stroke-linejoin="round">
