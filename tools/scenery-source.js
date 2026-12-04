@@ -138,19 +138,20 @@ function plant(x, y, r) { // stem, leaves and bloom
   for (const d of [-1, 1]) ellipse(x + d * r * .8, y + r * rnd(.8, 1.6), r * .8, r * .32, d * rnd(.3, .8), `hsl(${rnd(96, 128)},46%,${rnd(20, 36)}%)`);
   redRose(x, y, r);
 }
-const hills = tile(() => {
-  // far wooded ridges, paler with distance
-  [[roll([[30, 2, .4], [13, 5, 2], [5, 13, 1]], 428), '#8b9fa8', 190, 53, 5, 11], [roll([[27, 3, 2.6], [12, 7, .3], [4, 17, 3]], 468), '#62796b', 150, 36, 7, 15]].forEach(([c, fill, hue, light, h0, h1]) => {
-    under(c, linear(0, 400, 0, 600, [[0, fill], [1, '#8fa092']]));
-    for (let i = 0; i < 1500; i++) wrap(rnd(0, TW), x => pine(x, c(x) + Math.pow(rnd(), 1.4) * 62 + 3, rnd(h0, h1), hue, light));
-  });
-  // a garden of red flowers, tiny in the distance and fuller as it comes nearer
-  let base = 506;
-  for (let k = 0; k < 7 && base < TH; k++, base += 18 + k * 4) {
-    const c = roll([[12, 2, k * 1.7], [6, 3, k * 2.9], [2.5, 7, k]], base), l = 36 - k * 3, r = 1.15 + k * .72;
-    under(c, linear(0, base - 14, 0, base + 70, [[0, `hsl(105,38%,${l + 6}%)`], [1, `hsl(122,42%,${l - 8}%)`]]));
-    const spots = Array.from({ length: Math.round(1250 / (1 + k * .55)) }, () => [rnd(0, TW), Math.pow(rnd(), 1.15) * (24 + k * 6) + 1]).sort((m, n) => m[1] - n[1]);
-    for (const [at, drop] of spots) wrap(at, x => plant(x, c(x) + drop, r * rnd(.7, 1.25)));
+const hills = tile(() => { // a rose garden in full bloom, bank after bank
+  let base = 492;
+  for (let k = 0; k < 9 && base < TH + 10; k++, base += 11 + k * 4.2) {
+    const c = roll([[9, 2, k * 1.7], [5, 3, k * 2.9], [2, 7, k]], base), size = 2 + k * .95;
+    under(c, linear(0, base - 10, 0, base + 60, [[0, `hsl(112,34%,${34 - k * 2.4}%)`], [1, `hsl(128,40%,${20 - k}%)`]]));
+    for (let x = rnd(0, size * 3); x < TW; x += size * rnd(3.6, 5.4)) {
+      const drop = rnd(-1, size * 1.6), wide = size * rnd(2.4, 3.6);
+      wrap(x, at => { // one rounded bush: soft shadow, leaves, then its roses
+        const y = c(at) + drop;
+        ellipse(at, y + wide * .5, wide * 1.15, wide * .3, 0, 'rgba(6,24,10,.45)');
+        for (let n = 0; n < 26; n++) { const q = rnd(0, TAU), d = Math.sqrt(rnd()); ellipse(at + Math.cos(q) * d * wide, y + Math.sin(q) * d * wide * .55, size * rnd(.55, .95), size * rnd(.28, .5), rnd(0, TAU), `hsl(${rnd(98, 132)},${rnd(38, 52)}%,${rnd(18, 34) - Math.sin(q) * d * 9}%)`); }
+        for (let n = 0, count = Math.floor(rnd(4, 8)); n < count; n++) { const q = n * 2.4 + rnd(-.4, .4), d = Math.sqrt((n + .6) / count); redRose(at + Math.cos(q) * d * wide * .85, y - wide * .12 + Math.sin(q) * d * wide * .42, size * rnd(.62, 1.02)); }
+      });
+    }
   }
 });
 function house(x, y, w) {

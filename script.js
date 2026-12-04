@@ -792,7 +792,7 @@ const TW = 1600, TH = 700;
 const scenery = name => { const img = new Image(); img.src = `assets/scenery/${name}.webp`; img.decode().then(() => warm(img)).catch(() => {}); return img; };
 const warm = img => ctx.drawImage(img, 0, 0, 1, 1); // hand it to the graphics chip now, not mid-story
 const [jungleFar, jungleMid, jungleNear, peaksFar, hills, flowers, bloom, bloomTall] =
-  ['jungleFar', 'jungleMid', 'jungleNear', 'peaksFar', 'redGarden', 'redRoses', 'bloom', 'bloomTall'].map(scenery);
+  ['jungleFar', 'jungleMid', 'jungleNear', 'peaksFar', 'roseBanks', 'roseFront', 'bloom', 'bloomTall'].map(scenery);
 const PW = 700, PH = 1400; // size of the upright blossom picture
 
 const zoomOf = () => upright() ? Math.max(W / 760, H * .62 / TH) : Math.max(H / TH, .45);
@@ -822,7 +822,7 @@ const places = [
   t => { // mountains and villages
     morningSky(['#4e86c4', '#a8cbe4', '#ffe3c4'], .82, .18, t);
     strip(peaksFar, t * 14); mist(.69, .09, '235,232,244');
-    strip(hills, t * 55); ctx.globalAlpha = .5; mist(.77, .06, '236,236,232'); ctx.globalAlpha = 1; strip(flowers, t * 140);
+    strip(hills, t * 55); strip(flowers, t * 140);
   }
 ];
 
@@ -1096,14 +1096,58 @@ function write() {
   })(last);
 }
 unwrite();
+
+/* a rose bouquet tied at the foot of the letter, made from the same hand-drawn roses */
+const letter = document.querySelector('#final .card');
+(function bouquet() {
+  const rose = document.querySelector('.corner svg g[transform^="translate(44 45)"]').innerHTML;
+  const leaf = (x, y, turn, s) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})"><path d="M0 0C10 -16 34 -15 48 0C34 15 10 16 0 0Z" fill="url(#lf)"/><path d="M2 0H43M14 0L22 -7M14 0L22 7M26 0L33 -6M26 0L33 6" stroke="#cfe0a8" stroke-width=".7" fill="none"/></g>`;
+  const heads = [[150, 40, .95], [104, 56, .9], [197, 55, .9], [70, 94, .85], [231, 93, .85], [127, 90, 1], [177, 92, 1], [103, 124, .8], [199, 123, .8], [151, 126, 1.12]];
+  const leaves = [[92, 98, 196, 1.2], [82, 70, 222, 1], [122, 52, 252, 1], [180, 48, 290, 1], [216, 74, 322, 1], [214, 100, -12, 1.2], [96, 128, 164, 1], [206, 130, 14, 1]];
+  const buds = [[48, 70], [66, 48], [128, 17], [178, 15], [237, 52], [256, 72], [46, 118], [254, 118]];
+  letter.insertAdjacentHTML('beforeend', `<svg class="bouquet" viewBox="0 0 300 260" aria-hidden="true">
+<path d="M38 92L150 252L262 92Q206 128 150 108Q94 128 38 92Z" fill="#e3c9a0" stroke="#a9844f" stroke-width="1.2"/>
+${leaves.map(l => leaf(...l)).join('')}
+${buds.map(([x, y]) => `<path d="M150 150Q${(x + 150) / 2} ${y + 20} ${x} ${y}" stroke="#55703a" stroke-width="1.4" fill="none"/><circle cx="${x}" cy="${y}" r="4.5" fill="#fff6ea"/><circle cx="${x + 7}" cy="${y + 6}" r="3.2" fill="#fff6ea"/>`).join('')}
+${heads.map(([x, y, s], i) => `<g transform="translate(${x} ${y}) rotate(${i * 47}) scale(${s})">${rose}</g>`).join('')}
+<path d="M54 112Q104 148 163 138L150 252Z" fill="#f3e2c2" stroke="#a9844f" stroke-width="1.2"/>
+<path d="M246 112Q198 150 128 150L150 252Z" fill="#ead3ac" stroke="#a9844f" stroke-width="1.2"/>
+<g fill="#a3162c" stroke="#5c0713" stroke-width="1.2" stroke-linejoin="round">
+<path d="M148 196Q128 224 112 246L128 242L132 256Q142 224 154 200Z"/><path d="M152 196Q172 222 192 240L176 240L174 254Q158 224 146 200Z"/>
+<path d="M150 195C126 168 100 178 108 194C114 208 136 204 150 195Z"/><path d="M150 195C174 168 200 178 192 194C186 208 164 204 150 195Z"/>
+<ellipse cx="150" cy="196" rx="10" ry="8"/></g></svg>`);
+})();
+
+/* butterflies circle the letter while it is open */
+const flyers = [['#ff9ec0', '#c2336b'], ['#ffd36e', '#d9741d'], ['#a9d4ff', '#3f6fc4'], ['#d9b6ff', '#7d49b8'], ['#ffb08a', '#c8443a']].map(([light, deep], i) => {
+  const wing = `<path d="M0 -2C6 -24 30 -30 31 -15C32 -4 18 2 0 1Z" fill="url(#bf${i})"/><path d="M0 1C16 0 27 9 21 18C14 28 3 17 0 4Z" fill="url(#bf${i})"/><circle cx="22" cy="-16" r="3" fill="#fff" opacity=".8"/><circle cx="15" cy="13" r="2" fill="#fff" opacity=".7"/>`;
+  letter.insertAdjacentHTML('beforeend', `<svg class="butterfly" viewBox="-34 -32 68 62" aria-hidden="true"><defs><radialGradient id="bf${i}" cx="0" cy="0" r="32" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="${light}"/><stop offset="1" stop-color="${deep}"/></radialGradient></defs>
+<g class="wings" style="animation-delay:${-i * .07}s;animation-duration:${.3 + i * .025}s" stroke="#3a1c20" stroke-width="1.1">${wing}<g transform="scale(-1 1)">${wing}</g></g>
+<path d="M0 -9V13M0 -9Q-3 -18 -8 -21M0 -9Q3 -18 8 -21" stroke="#2c1618" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`);
+  return letter.lastElementChild;
+});
+let fluttering = 0;
+function flutter(now) {
+  fluttering = requestAnimationFrame(flutter);
+  const s = now / 1000, w = letter.offsetWidth, h = letter.offsetHeight;
+  flyers.forEach((b, i) => {
+    const way = i % 2 ? -1 : 1, a = i * 1.257 + s * way * (.22 + i * .025);
+    const edge = v => Math.sign(v) * Math.pow(Math.abs(v), .45); // hug the border, away from the words
+    const x = w * (.5 + edge(Math.cos(a)) * .5) + Math.sin(s * 1.9 + i * 2) * w * .035;
+    const y = h * (.5 + edge(Math.sin(a)) * .5) + Math.sin(s * 2.7 + i) * w * .045;
+    b.style.transform = `translate(${x}px, ${y}px) rotate(${-Math.sin(a) * way * 28 + Math.sin(s * 3 + i) * 9}deg) scale(${1 - (i % 3) * .14})`;
+  });
+}
+
 let turning = [];
 function closePages() {
-  turning.forEach(clearTimeout); turning = []; unwrite();
+  turning.forEach(clearTimeout); turning = []; unwrite(); cancelAnimationFrame(fluttering);
   for (const id of ['sorry', 'final']) $(id).classList.add('hidden'), $(id).classList.remove('covering');
 }
 function openPage(id) {
   closePages(); $('gift').classList.remove('show'); $('clickWrap').classList.remove('show'); $(id).classList.remove('hidden');
   turning.push(setTimeout(() => $(id).classList.add('covering'), 1500));
+  if (id === 'final') fluttering = requestAnimationFrame(flutter);
 }
 $('clickBtn').onclick = () => { openPage('sorry'); quietly('magic'); turning.push(setTimeout(() => { openPage('final'); write(); }, 7000)); };
 $('replay').onclick = () => begin(START);

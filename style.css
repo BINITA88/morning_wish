@@ -177,4 +177,12 @@ html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparen
 }
 
 /* a hand writing with a gold-nibbed pen; the nib sits exactly on the line */
-#pen { --w: clamp(130px, 31vmin, 250px); width: var(--w); height: calc(var(--w) * .9375); margin: calc(var(--w) * -.59375) 0 0 calc(var(--w) * -.0625); transform-origin: calc(var(--w) * .0625) calc(var(--w) * .59375); will-change: transform; filter: drop-shadow(10px 16px 10px rgba(35,14,6,.4)); }
+#pen { --w: clamp(104px, 25vmin, 200px); width: var(--w); height: calc(var(--w) * .9375); margin: calc(var(--w) * -.59375) 0 0 calc(var(--w) * -.0625); transform-origin: calc(var(--w) * .0625) calc(var(--w) * .59375); will-change: transform; filter: drop-shadow(10px 16px 10px rgba(35,14,6,.4)); }
+
+/* the bouquet at the foot of the letter, and butterflies around it */
+#final .card { margin-bottom: min(4.5vh, 40px); width: min(92vw, 560px, calc((100vh - 170px) * .66)); width: min(92vw, 560px, calc((100dvh - 170px) * .66)); }
+.bouquet { position: absolute; left: 50%; bottom: -10cqw; width: 40cqw; overflow: visible; transform: translateX(-50%); filter: drop-shadow(0 1.4cqw 1.6cqw rgba(60,20,10,.45)); pointer-events: none; }
+.butterfly { position: absolute; left: 0; top: 0; z-index: 2; width: 12cqw; height: 11cqw; margin: -5.5cqw 0 0 -6cqw; overflow: visible; pointer-events: none; filter: drop-shadow(.8cqw 1.6cqw 1cqw rgba(30,8,10,.4)); }
+.butterfly .wings { transform-origin: 0 0; animation: flap .32s ease-in-out infinite alternate; }
+@keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(.28); } }
+@media (max-height: 500px) { #final .card { margin-bottom: 30px; width: min(70vw, 440px); } }
