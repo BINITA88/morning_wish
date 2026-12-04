@@ -894,7 +894,7 @@ function render(t) {
     const bx = lerp(W * 1.15, -W * .25, clamp(u / 8)), by = H * .22 + Math.sin(u * 1.6) * 14;
     const dropAt = 3.4, released = u > dropAt, flap = Math.sin(t * 10);
     if (!released) envelope(bx - 78 * m * 1.2, by + 26 * m + flap * 3, 100 * m * 1.1, .2 + Math.sin(t * 4) * .12);
-    if (u < 8) bird(bx, by + flap * -5, 1.2 * m, -1, { rose: true, male: true, flying: true, flap, beak: released ? 0 : .15 });
+    if (u < 8) bird(bx, by + flap * -5, 1.2 * m, -1, { rose: !released, male: true, flying: true, flap, beak: released ? 0 : .15 });
 
     const restY = H * (upright() ? .58 : .7), big = Math.min(W * (upright() ? .64 : .75), H * .42, 440);
     const gone = seg(t, T.msg, T.msg + .7); // envelope gives way to the letter
@@ -907,6 +907,14 @@ function render(t) {
       const op = seg(t, T.open, T.open + 3);
       ctx.globalAlpha = 1 - gone;
       envelope(x, y + gone * H * .25, w, rot, op);
+      // the rose leaves the beak with the letter and comes to rest on it: they are given together
+      const k = ease(clamp(f / .4));
+      const fromX = lerp(W * 1.15, -W * .25, dropAt / 8) - 80 * m, fromY = H * .22 + Math.sin(dropAt * 1.6) * 14 - 36 * m;
+      ctx.save();
+      ctx.translate(lerp(fromX, x + w * .5, k), lerp(fromY, y + gone * H * .25 - w * .25, k));
+      const size = lerp(1.2 * m, w / 120, k); ctx.scale(size, size);
+      beakRose(0, 0, lerp(3.64, 3.75, k) + rot);
+      ctx.restore();
       ctx.globalAlpha = 1;
       for (let i = 0; i < 14; i++) sparkle(x + Math.sin(i * 4 + t * 3) * w * .5, y - (i * 13 % 90) * (1 - f) - 10, 2 + i % 3, (1 - f) * Math.abs(Math.sin(t * 5 + i)));
     }
