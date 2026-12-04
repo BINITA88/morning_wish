@@ -186,3 +186,8 @@ html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparen
 .butterfly .wings { transform-origin: 0 0; animation: flap .32s ease-in-out infinite alternate; }
 @keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(.28); } }
 @media (max-height: 500px) { #final .card { margin-bottom: 30px; width: min(70vw, 440px); } }
+
+/* two lines under the rose: they start just below the stem and stay clear of the button */
+#gift { top: 73.5%; bottom: auto; font-size: clamp(19px, 3.7vmin, 36px); line-height: 1.4; padding: 0 8px; }
+#gift span { display: block; text-wrap: balance; }
+@media (max-height: 500px) { #gift { top: 70%; bottom: auto; font-size: 15px; line-height: 1.25; } }
