@@ -175,3 +175,6 @@ html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparen
   #final .card { flex: none; width: min(70vw, 440px); }
   #replay { flex: none; }
 }
+
+/* a hand writing with a gold-nibbed pen; the nib sits exactly on the line */
+#pen { --w: clamp(130px, 31vmin, 250px); width: var(--w); height: calc(var(--w) * .9375); margin: calc(var(--w) * -.59375) 0 0 calc(var(--w) * -.0625); transform-origin: calc(var(--w) * .0625) calc(var(--w) * .59375); will-change: transform; filter: drop-shadow(10px 16px 10px rgba(35,14,6,.4)); }

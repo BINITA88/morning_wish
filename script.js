@@ -791,8 +791,8 @@ const TW = 1600, TH = 700;
 // the scenery is painted ahead of time (tools/scenery-source.js), so phones only have to show it
 const scenery = name => { const img = new Image(); img.src = `assets/scenery/${name}.webp`; img.decode().then(() => warm(img)).catch(() => {}); return img; };
 const warm = img => ctx.drawImage(img, 0, 0, 1, 1); // hand it to the graphics chip now, not mid-story
-const [jungleFar, jungleMid, jungleNear, peaksFar, hills, village, bloom, bloomTall] =
-  ['jungleFar', 'jungleMid', 'jungleNear', 'peaksFar', 'garden', 'village', 'bloom', 'bloomTall'].map(scenery);
+const [jungleFar, jungleMid, jungleNear, peaksFar, hills, flowers, bloom, bloomTall] =
+  ['jungleFar', 'jungleMid', 'jungleNear', 'peaksFar', 'redGarden', 'redRoses', 'bloom', 'bloomTall'].map(scenery);
 const PW = 700, PH = 1400; // size of the upright blossom picture
 
 const zoomOf = () => upright() ? Math.max(W / 760, H * .62 / TH) : Math.max(H / TH, .45);
@@ -822,7 +822,7 @@ const places = [
   t => { // mountains and villages
     morningSky(['#4e86c4', '#a8cbe4', '#ffe3c4'], .82, .18, t);
     strip(peaksFar, t * 14); mist(.69, .09, '235,232,244');
-    strip(hills, t * 55); ctx.globalAlpha = .5; mist(.77, .06, '236,236,232'); ctx.globalAlpha = 1; strip(village, t * 140);
+    strip(hills, t * 55); ctx.globalAlpha = .5; mist(.77, .06, '236,236,232'); ctx.globalAlpha = 1; strip(flowers, t * 140);
   }
 ];
 
@@ -1057,25 +1057,39 @@ function unwrite() {
 }
 function write() {
   unwrite(); $('final').scrollTop = 0;
-  const card = document.querySelector('#final .card');
-  let i = 0, done = 0, rest = 1.7, last = performance.now(); // wait for the paper to settle
+  const card = document.querySelector('#final .card'), hand = $('pen');
+  let lines, line = 0, along = 0, move = 0, from, pos, rest = 1.7, clock = 0, last = performance.now(); // wait for the paper to settle
+  const measure = list => { const a = list[0].getBoundingClientRect(), b = list[list.length - 1].getBoundingClientRect(); return { left: a.left, right: b.right, y: a.top + a.height * .68, h: a.height }; };
+  const group = () => words.reduce((all, w) => {
+    const top = w.getBoundingClientRect().top, row = all[all.length - 1];
+    if (row && Math.abs(top - row.top) < w.offsetHeight * .6) row.list.push(w); else all.push({ top, list: [w] });
+    return all;
+  }, []).map(row => row.list);
+  const place = (x, y) => { pos = [x, y]; hand.style.transform = `translate(${x}px, ${y}px) rotate(${Math.sin(clock * 5.3) * 1.3}deg)`; hand.classList.add('show'); };
   (function stroke(now) {
-    const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+    const dt = Math.min(.04, Math.max(0, (now - last) / 1000)); last = now; clock += dt;
     if (rest > 0) rest -= dt;
     else {
-      const w = words[i];
-      let box = w.getBoundingClientRect();
-      if (box.bottom > innerHeight - 30) { $('final').scrollTop += box.bottom - innerHeight * .6; box = w.getBoundingClientRect(); } // follow the pen
-      done = Math.min(1, done + dt * card.offsetWidth * .95 / Math.max(box.width, 12));
-      w.style.visibility = 'visible'; w.style.clipPath = `inset(-40% ${(1 - done) * 100}% -40% -6px)`;
-      const scratch = Math.sin(now / 38); // the little up and down of handwriting
-      $('pen').style.transform = `translate(${box.left + box.width * done}px, ${box.top + box.height * (.62 + scratch * .13)}px) rotate(${scratch * 3}deg)`;
-      $('pen').classList.add('show');
-      if (done >= 1) {
-        w.style.clipPath = 'none'; done = 0; i++;
-        if (i === words.length) { $('pen').classList.remove('show'); $('final').classList.add('written'); return; }
-        const newLine = words[i].getBoundingClientRect().top > box.top + box.height * .6;
-        rest = newLine ? .16 : /[,।]$/.test(w.textContent) ? .2 : .07;
+      if (!lines) lines = group();
+      const list = lines[line];
+      let m = measure(list);
+      if (m.y > innerHeight - 40) { $('final').scrollTop += Math.min(m.y - innerHeight * .55, dt * 600); m = measure(list); } // follow the hand
+      if (from && move < 1) { // lift and glide to the start of the next line
+        move = Math.min(1, move + dt / .42);
+        const e = ease(move);
+        place(lerp(from[0], m.left, e), lerp(from[1], m.y, e) - Math.sin(e * Math.PI) * m.h * .7);
+      } else {
+        along = Math.min(1, along + dt * card.offsetWidth * .74 / Math.max(m.right - m.left, 40));
+        const x = lerp(m.left, m.right, along);
+        list.forEach(w => {
+          const box = w.getBoundingClientRect(), shown = clamp((x - box.left) / box.width);
+          w.style.visibility = shown > 0 ? 'visible' : 'hidden'; w.style.clipPath = shown < 1 ? `inset(-40% ${(1 - shown) * 100}% -40% -6px)` : 'none';
+        });
+        place(x, m.y + (Math.sin(clock * 19) * .1 + Math.sin(clock * 11.3) * .07) * m.h); // the rise and fall of letters
+        if (along >= 1) {
+          from = pos; along = move = 0;
+          if (++line === lines.length) { hand.classList.remove('show'); $('final').classList.add('written'); return; }
+        }
       }
     }
     writing = requestAnimationFrame(stroke);

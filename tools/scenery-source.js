@@ -124,30 +124,33 @@ function tree(x, y, r, hue, light) {
   ctx.strokeStyle = '#3a2d1f'; ctx.lineWidth = Math.max(1, r * .12); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rnd(-2, 2), y - r); ctx.stroke();
   for (let c = 0; c < 6; c++) foliage(x + rnd(-.65, .65) * r, y - r * 1.25 + rnd(-.5, .5) * r, r * rnd(.35, .6), r * rnd(.3, .5), hue + rnd(-9, 9), 27, light, Math.round(r * 3.4), 2.1);
 }
+function redRose(x, y, r) { // one bloom, richer in detail the nearer it is
+  const hue = rnd(-12, 6), light = rnd(36, 50);
+  if (r < 2.2) { ellipse(x, y, r, r * .8, 0, `hsl(${hue},80%,${light + 4}%)`); ellipse(x - r * .25, y - r * .25, r * .4, r * .3, 0, `hsl(${hue + 6},90%,${light + 20}%)`); return; }
+  ellipse(x, y, r, r * .86, 0, `hsl(${hue},82%,${light - 14}%)`);
+  for (let i = 0; i < 5; i++) { const q = i * TAU / 5 + hue; ellipse(x + Math.cos(q) * r * .52, y + Math.sin(q) * r * .42, r * .6, r * .47, q, `hsl(${hue + rnd(-3, 3)},84%,${light + (Math.sin(q) < 0 ? 9 : -3)}%)`); }
+  ellipse(x, y - r * .08, r * .5, r * .42, 0, `hsl(${hue},85%,${light - 12}%)`);
+  ctx.strokeStyle = `hsl(${hue + 4},92%,${light + 18}%)`; ctx.lineWidth = Math.max(.6, r * .12);
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x, y - r * .08, r * (.12 + i * .15), i * 2.1 + hue, i * 2.1 + hue + 3.6); ctx.stroke(); }
+}
+function plant(x, y, r) { // stem, leaves and bloom
+  ctx.strokeStyle = `hsl(${rnd(100, 130)},45%,${rnd(17, 27)}%)`; ctx.lineWidth = Math.max(.7, r * .2); ctx.beginPath(); ctx.moveTo(x, y + r * 2.3); ctx.quadraticCurveTo(x + rnd(-r, r) * .5, y + r, x, y); ctx.stroke();
+  for (const d of [-1, 1]) ellipse(x + d * r * .8, y + r * rnd(.8, 1.6), r * .8, r * .32, d * rnd(.3, .8), `hsl(${rnd(96, 128)},46%,${rnd(20, 36)}%)`);
+  redRose(x, y, r);
+}
 const hills = tile(() => {
   // far wooded ridges, paler with distance
   [[roll([[30, 2, .4], [13, 5, 2], [5, 13, 1]], 428), '#8b9fa8', 190, 53, 5, 11], [roll([[27, 3, 2.6], [12, 7, .3], [4, 17, 3]], 468), '#62796b', 150, 36, 7, 15]].forEach(([c, fill, hue, light, h0, h1]) => {
     under(c, linear(0, 400, 0, 600, [[0, fill], [1, '#8fa092']]));
     for (let i = 0; i < 1500; i++) wrap(rnd(0, TW), x => pine(x, c(x) + Math.pow(rnd(), 1.4) * 62 + 3, rnd(h0, h1), hue, light));
   });
-  // a green garden: soft rolling lawns, rounded shrubs and shady trees
+  // a garden of red flowers, tiny in the distance and fuller as it comes nearer
   let base = 506;
-  for (let k = 0; k < 6; k++, base += 24 + k * 4) {
-    const c = roll([[15, 2, k * 1.7], [7, 3, k * 2.9], [2.5, 7, k]], base), l = 47 - k * 4.4, hue = 94 + (k % 2) * 9;
-    under(c, linear(0, base - 18, 0, base + 75, [[0, `hsl(${hue},40%,${l + 7}%)`], [.4, `hsl(${hue + 6},40%,${l}%)`], [1, `hsl(${hue + 12},42%,${l - 9}%)`]]));
-    for (let n = 0; n < 2100; n++) { // grass
-      const x = rnd(0, TW), y = c(x) + rnd(2, 62), h = rnd(1.5, 3.5) + k * .7;
-      ctx.strokeStyle = `hsla(${hue + rnd(-14, 14)},${rnd(36, 52)}%,${l + rnd(-12, 16)}%,.75)`; ctx.lineWidth = .8 + k * .08;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rnd(-1.6, 1.6), y - h); ctx.stroke();
-    }
-    for (let g = 0; g < 9; g++) { // clusters of shrubs and trees
-      const gx = rnd(0, TW), count = Math.floor(rnd(2, 5.99)), size = 5 + k * 1.7;
-      for (let n = 0; n < count; n++) {
-        const at = gx + n * size * rnd(1.2, 1.9), drop = rnd(1, 9);
-        if (g % 3 === 0) wrap(at, x => tree(x, c(x) + drop, size * rnd(.8, 1.3), 108, l - 13));
-        else wrap(at, x => { const y = c(x) + drop + 5; ellipse(x + size * .3, y + size * .35, size, size * .22, 0, 'rgba(12,30,10,.28)'); foliage(x, y, size * .95, size * .55, hue + 10, 42, l - 9, Math.round(size * 9), 1.5 + k * .2); });
-      }
-    }
+  for (let k = 0; k < 7 && base < TH; k++, base += 18 + k * 4) {
+    const c = roll([[12, 2, k * 1.7], [6, 3, k * 2.9], [2.5, 7, k]], base), l = 36 - k * 3, r = 1.15 + k * .72;
+    under(c, linear(0, base - 14, 0, base + 70, [[0, `hsl(105,38%,${l + 6}%)`], [1, `hsl(122,42%,${l - 8}%)`]]));
+    const spots = Array.from({ length: Math.round(1250 / (1 + k * .55)) }, () => [rnd(0, TW), Math.pow(rnd(), 1.15) * (24 + k * 6) + 1]).sort((m, n) => m[1] - n[1]);
+    for (const [at, drop] of spots) wrap(at, x => plant(x, c(x) + drop, r * rnd(.7, 1.25)));
   }
 });
 function house(x, y, w) {
@@ -167,14 +170,12 @@ function house(x, y, w) {
   ctx.fillStyle = '#4a3123'; ctx.fillRect(x + w * .41, y - h * .55, w * .17, h * .55);
   for (let i = 0; i < w * 3; i++) { ctx.fillStyle = i % 2 ? 'rgba(60,40,25,.18)' : 'rgba(255,250,230,.15)'; ctx.fillRect(x + rnd(0, w), y - rnd(0, h * .85), rnd(1, 2.5), 1); }
 }
-const village = tile(() => {
-  const ground = roll([[9, 3, 1], [4, 8, 2]], 668);
-  for (let i = 0; i < 70; i++) wrap(rnd(0, TW), x => (rnd() < .4 ? pine(x, ground(x) - rnd(0, 14), rnd(24, 58), 135, 18) : tree(x, ground(x) - rnd(0, 10), rnd(10, 20), 100, 22)));
-  for (const cx of [90, 420, 780, 1080, 1420]) // small hamlets
-    for (let i = 0, n = Math.floor(rnd(2, 4.99)); i < n; i++) { const w = rnd(24, 40), y = ground(cx) + rnd(-8, 18), off = i * 44 + rnd(-8, 8); wrap(cx + off, x => house(x, y, w)); }
-  under(x => ground(x) + 17, linear(0, 668, 0, 700, [[0, '#41502a'], [1, '#17220f']]));
-  for (let i = 0; i < 110; i++) wrap(rnd(0, TW), x => tree(x, rnd(692, 712), rnd(9, 23), 96, 17));
-  for (let i = 0; i < 2600; i++) { const x = rnd(0, TW), y = rnd(678, 702); ctx.strokeStyle = `hsl(${rnd(62, 100)},30%,${rnd(13, 36)}%)`; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rnd(-4, 4), y - rnd(4, 14)); ctx.stroke(); }
+const flowers = tile(() => { // the nearest roses
+  const ground = roll([[8, 3, 1], [4, 8, 2]], 674);
+  under(ground, linear(0, 660, 0, TH, [[0, '#2f5a24'], [1, '#10240d']]));
+  const spots = Array.from({ length: 330 }, () => [rnd(0, TW), rnd(-14, 24)]).sort((m, n) => m[1] - n[1]);
+  for (const [at, drop] of spots) wrap(at, x => plant(x, ground(x) + drop, rnd(5.5, 10.5)));
+  for (let n = 0; n < 1100; n++) { const x = rnd(0, TW), y = rnd(688, 704); ctx.strokeStyle = `hsl(${rnd(92, 126)},42%,${rnd(13, 32)}%)`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rnd(-5, 5), y - rnd(6, 17)); ctx.stroke(); }
 });
 
 /* the place where the letter is dropped: blossom trees and a flower meadow beside the lake */
