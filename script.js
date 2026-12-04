@@ -1058,16 +1058,16 @@ function unwrite() {
 function write() {
   unwrite(); $('final').scrollTop = 0;
   const card = document.querySelector('#final .card'), hand = $('pen');
-  let lines, line = 0, along = 0, move = 0, from, pos, rest = 1.7, clock = 0, last = performance.now(); // wait for the paper to settle
+  let lines, line = 0, along = 0, move = 0, from, pos, rest = .1, clock = 0, last = performance.now(); // the pen starts as the paper arrives
   const measure = list => { const a = list[0].getBoundingClientRect(), b = list[list.length - 1].getBoundingClientRect(); return { left: a.left, right: b.right, y: a.top + a.height * .68, h: a.height }; };
   const group = () => words.reduce((all, w) => {
-    const top = w.getBoundingClientRect().top, row = all[all.length - 1];
+    const top = w.offsetTop, row = all[all.length - 1];
     if (row && Math.abs(top - row.top) < w.offsetHeight * .6) row.list.push(w); else all.push({ top, list: [w] });
     return all;
   }, []).map(row => row.list);
   const place = (x, y) => { pos = [x, y]; hand.style.transform = `translate(${x}px, ${y}px) rotate(${Math.sin(clock * 5.3) * 1.3}deg)`; hand.classList.add('show'); };
   (function stroke(now) {
-    const dt = Math.min(.04, Math.max(0, (now - last) / 1000)); last = now; clock += dt;
+    const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; clock += dt;
     if (rest > 0) rest -= dt;
     else {
       if (!lines) lines = group();
@@ -1075,11 +1075,11 @@ function write() {
       let m = measure(list);
       if (m.y > innerHeight - 40) { $('final').scrollTop += Math.min(m.y - innerHeight * .55, dt * 600); m = measure(list); } // follow the hand
       if (from && move < 1) { // lift and glide to the start of the next line
-        move = Math.min(1, move + dt / .42);
+        move = Math.min(1, move + dt / .24);
         const e = ease(move);
         place(lerp(from[0], m.left, e), lerp(from[1], m.y, e) - Math.sin(e * Math.PI) * m.h * .7);
       } else {
-        along = Math.min(1, along + dt * card.offsetWidth * .74 / Math.max(m.right - m.left, 40));
+        along = Math.min(1, along + dt * card.offsetWidth * 1.35 / Math.max(m.right - m.left, 40));
         const x = lerp(m.left, m.right, along);
         list.forEach(w => {
           const box = w.getBoundingClientRect(), shown = clamp((x - box.left) / box.width);

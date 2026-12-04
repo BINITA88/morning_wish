@@ -197,3 +197,13 @@ html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparen
 #final .seal { left: 47cqw; bottom: 5cqw; }
 #final .spray { filter: drop-shadow(.4cqw 1cqw 1cqw rgba(70,25,15,.4)); }
 #final .spray.bottom { width: 33cqw; }
+
+/* the letter arrives briskly so the writing is seen at once */
+#final { transition: opacity .45s, visibility .45s; }
+#final .card { transition: transform .8s cubic-bezier(.2,.75,.2,1), opacity .45s; }
+#pen { transition: opacity .15s, visibility .15s; }
+
+/* lighter to draw on phones, so the writing keeps its pace */
+#final { -webkit-backdrop-filter: none; backdrop-filter: none; background: radial-gradient(ellipse at 50% 45%, #2b0e14, #090309 75%); }
+#final .paper, .butterfly { will-change: transform; }
+.butterfly { filter: none; }
